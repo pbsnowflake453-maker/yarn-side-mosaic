@@ -273,4 +273,31 @@ test('Randomize fills the empty space on every shelf with random books, keeps wh
   assert.match(P.note(), /Every shelf is full/);
 });
 
+
+test('Add detail picks a style at random in the background color; it can be changed, refused when too short, undone and saved', () => {
+  const P = withBooks(), S = P.ctx.MosaicShelf;
+  P.tap(e => e.id === 'bkDetailAdd');
+  let b = P.st().shelves[0].books[4]; assert.ok(S.detailOf(b.detail), 'a detail was picked');
+  assert.match(P.note(), /background color/);
+  for (const d of S.DETAILS) { P.tap(e => e.dataset && e.dataset.detail === d.id); assert.equal(P.st().shelves[0].books[4].detail, d.id); }
+  // the picture: detail squares are background, and the shelf passes the stitch checker
+  const r = S.build(P.B.shelfFor ? P.B.shelfFor(0) : { height: 32, length: 121, books: P.st().shelves[0].books, genres: P.st().genres });
+  assert.equal(r.ok, true); assert.equal(P.ctx.Mosaic.check(r.F).bad.length, 0);
+  // too short for Stripes (needs 11): refused, nothing changes
+  P.tap(e => e.dataset && e.dataset.detail === 'stripes'); P.byId('bkHeight').value = '9'; P.byId('bkHeight').onchange();
+  assert.match(P.note(), /Stripes detail needs the book to be 11/); assert.equal(P.st().shelves[0].books[4].height, 25);
+  P.tap(e => e.dataset && e.dataset.detail === 'bar'); P.byId('bkHeight').value = '9'; P.byId('bkHeight').onchange();
+  assert.equal(P.st().shelves[0].books[4].height, 9);
+  P.tap(e => e.dataset && e.dataset.detail === 'stripes'); assert.match(P.note(), /Stripes needs a book 11 stitches tall/); assert.equal(P.st().shelves[0].books[4].detail, 'bar');
+  P.byId('bkHeight').value = '7'; P.byId('bkHeight').onchange(); assert.match(P.note(), /Bar detail needs the book to be 8/); assert.equal(P.st().shelves[0].books[4].height, 9);
+  // saved and back after a reload
+  const P2 = page(P.storage); assert.equal(P2.st().shelves[0].books[4].detail, 'bar');
+  P.tap(e => e.id === 'bkDetailRemove'); assert.equal(P.st().shelves[0].books[4].detail, undefined);
+  P.ids.get('shUndo').onclick({}); assert.equal(P.st().shelves[0].books[4].detail, 'bar');
+});
+
+test('a book too short for any detail is refused with the reason', () => {
+  const P = withBooks(); P.byId('bkHeight').value = '6'; P.byId('bkHeight').onchange();
+  P.tap(e => e.id === 'bkDetailAdd'); assert.match(P.note(), /Details need a book 8 stitches tall or more/); assert.equal(P.st().shelves[0].books[4].detail, undefined);
+});
 console.log(`\n${checks} bookshelf tab checks passed`);

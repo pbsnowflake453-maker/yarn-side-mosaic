@@ -151,4 +151,19 @@ test('a raised knick-knack sits higher up the shelf; too high is refused and not
   assert.equal(JSON.stringify(bad), copy);
   assert.match(S.problems(sh(-1))[0].msg, /whole number of stitches under it/);
 });
+
+test('book details are background squares, pass the stitch checker for every width and height, and are refused on short books', () => {
+  for (const d of S.DETAILS) for (const w of S.WIDTHS) for (let h = 1; h <= 40; h++) {
+    const sh = { height: 42, background: '#2d2240', books: [{ width: w, height: h, genre: 'Horror', detail: d.id }, { width: w, height: h, genre: 'Mystery', detail: d.id }] };
+    const r = S.build(sh);
+    if (h < d.min) { assert.equal(r.ok, false); assert.match(r.problems[0].msg, new RegExp(`too short for its ${d.name} detail`)); continue; }
+    assert.equal(r.ok, true, `${d.id} ${w}x${h}`); assert.deepEqual(M.check(r.F).bad, []);
+    assert.deepEqual(M.simulate(M.check(r.F).X), r.F, 'what gets crocheted is the shelf as drawn');
+    const cells = S.detailCells(d.id, w, h), b = r.books[0];
+    cells.forEach(([j, k]) => assert.equal(r.F[b.from - 1 + j][42 - 2 - k], 0, 'detail square is background'));
+    assert.equal(r.plan.C, undefined, 'no extra strand');
+    assert.ok(r.rows.every(x => /^[AB]+$/.test(x)), 'only A and B');
+  }
+  assert.match(S.problems({ books: [{ width: 7, height: 20, genre: 'Horror', detail: 'dots' }] })[0].msg, /detail the builder doesn't know/);
+});
 console.log(`${checks} shelf checks passed`);

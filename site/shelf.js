@@ -18,6 +18,28 @@
   const WIDTHS = [5, 7, 9];   // real rows (her chart draws them as dc looks 4, 6, 8 wide)
   /* height = stitches across each row (same for every shelf, picked by the user); base = background stitches under
      the books; lead / tail = background rows before the first book / after the last; gap = rows between books */
+  /* Book details (batch 6): small marks in the BACKGROUND color on a book's spine, so no extra strand is needed.
+     Samantha chose background-color details only (Dec 13): a detail in its own color would need a carried strand.
+     Cells are [j, k]: j = the book's row (0 = its first row, at the left standing up), k = stitch counted up from the
+     book's bottom. A B row may show background only where the A rows on both sides show background too, so every
+     inset shape starts on the book's row 2 (an A row) and ends on its second-to-last row. min = shortest book it fits. */
+  const DETAILS = [
+    { id: 'stripes', name: 'Stripes', min: 11, about: 'two thin stripes across the spine near the top and two near the bottom' },
+    { id: 'bar', name: 'Bar', min: 8, about: 'a long bar down the middle of the spine' },
+    { id: 'blocks', name: 'Blocks', min: 10, about: 'a small block near the top and one near the bottom' },
+    { id: 'label', name: 'Label', min: 9, about: 'one block near the top, like a spine label' },
+    { id: 'lines', name: 'Lines', min: 8, about: 'two thin lines down the spine' }];
+  const detailOf = id => DETAILS.find(d => d.id === id) || null;
+  function detailCells(id, w, h) {
+    const d = detailOf(id); if (!d || !whole(w) || !whole(h) || h < d.min) return null;
+    const out = [], box = (j0, j1, k0, k1) => { for (let j = j0; j <= j1; j++) for (let k = k0; k <= k1; k++) out.push([j, k]); };
+    if (id === 'stripes') for (const k of [2, 4, h - 5, h - 3]) box(0, w - 1, k, k);
+    if (id === 'bar') { const a = Math.max(2, Math.round(h * 0.2)); box(1, w - 2, a, h - 1 - a); }
+    if (id === 'blocks') { const t = Math.max(2, Math.round(h * 0.1)); box(1, w - 2, 2, 1 + t); box(1, w - 2, h - 2 - t, h - 3); }
+    if (id === 'label') { const t = Math.max(3, Math.round(h * 0.18)); box(1, w - 2, h - 2 - t, h - 3); }
+    if (id === 'lines') { const a = Math.max(2, Math.round(h * 0.15)); box(1, 1, a, h - 1 - a); box(w - 2, w - 2, a, h - 1 - a); }
+    return out;
+  }
   const DEFAULTS = { height: 32, background: '#ffffff', base: 1, lead: 1, tail: 1, gap: 1 };
   /* length (optional) = rows along the shelf, the same for every shelf. When it is set, whatever the books don't use
      becomes background rows after the last book (the tail), so it must leave an odd number of them. */
@@ -125,6 +147,9 @@
       if (!WIDTHS.includes(b.width)) say(`${n} is ${b.width} rows wide. Books can be 5, 7 or 9 rows wide, so each book starts and ends on a genre-color row.`, i);
       if (!whole(b.height) || b.height < 1) say(`${n} needs a height of 1 or more whole stitches.`, i);
       else if (room != null && b.height > room) say(`${n} is ${b.height} stitches tall, but the shelf only has room for ${room} (${s.height} tall, ${s.base} under the books).`, i);
+      if (b.detail != null) { const d = detailOf(b.detail);
+        if (!d) say(`${n} has a detail the builder doesn't know.`, i);
+        else if (whole(b.height) && b.height < d.min) say(`${n} is ${b.height} stitches tall, too short for its ${d.name} detail (it needs ${d.min} or more). Make the book taller, or change or remove the detail.`, i); }
       const hex = b.hex != null ? b.hex : genreHex(b.genre, shelf.genres);
       if (!isHex(hex)) say(b.hex != null ? `${n} has a color that isn't a color code.` : `${n} needs a genre or a color.`, i);
     });
@@ -145,8 +170,10 @@
       const from = F.length + 1, hex = normHex(b.hex != null ? b.hex : genreHex(b.genre, shelf.genres));
       // stitches s.base+1 .. s.base+height counted from the shelf bottom (the chart's right edge) are the book
       if (isKnick(b)) { const up = s.base + (b.lift || 0); b.rows.forEach(line => { const row = bg(); for (let k = 0; k < line.length; k++) if (line[k] === '1') row[W - 1 - up - k] = 1; F.push(row); }); }
-      else for (let r = 0; r < b.width; r++) { const row = bg(); for (let k = 0; k < b.height; k++) row[W - 1 - s.base - k] = 1; F.push(row); }
-      placed.push({ book: i, kind: isKnick(b) ? 'knick' : 'book', name: isKnick(b) ? b.name : null, from, to: F.length, hex, genre: b.genre || null, width: b.width, height: b.height, lift: isKnick(b) ? (b.lift || 0) : 0 });
+      else { const at = F.length;
+        for (let r = 0; r < b.width; r++) { const row = bg(); for (let k = 0; k < b.height; k++) row[W - 1 - s.base - k] = 1; F.push(row); }
+        if (b.detail != null) detailCells(b.detail, b.width, b.height).forEach(([j, k]) => { F[at + j][W - 1 - s.base - k] = 0; }); }
+      placed.push({ detail: !isKnick(b) && b.detail != null ? b.detail : null, book: i, kind: isKnick(b) ? 'knick' : 'book', name: isKnick(b) ? b.name : null, from, to: F.length, hex, genre: b.genre || null, width: b.width, height: b.height, lift: isKnick(b) ? (b.lift || 0) : 0 });
     });
     for (let r = 0, t = tailOf(shelf, s); r < t; r++) F.push(bg());
     const H = F.length;
@@ -171,6 +198,6 @@
     return { name: name || 'Shelf', kind: 'chart', rows: res.rows, plan: res.plan, yarn: null, groups: [] };
   }
 
-  root.MosaicShelf = { GENRES, WIDTHS, DEFAULTS, problems, build, toPiece, genreHex, isKnick, label, knickProblem, knickFromPiece, needRows: shelf => needRows(shelf, settings(shelf)) };
+  root.MosaicShelf = { DETAILS, detailCells, detailOf, GENRES, WIDTHS, DEFAULTS, problems, build, toPiece, genreHex, isKnick, label, knickProblem, knickFromPiece, needRows: shelf => needRows(shelf, settings(shelf)) };
   if (typeof module !== 'undefined') module.exports = root.MosaicShelf;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -18,6 +18,8 @@
   /* a knick-knack as the tab keeps it: a copy of the grid, so changing or deleting the saved piece later leaves the shelf alone */
   const knick = b => ({ kind: 'knick', name: String(b.name || 'Knick-knack'), hex: String(b.hex || ''), rows: b.rows.slice(), width: b.rows.length, height: b.rows[0].length,
     ...(Number.isInteger(b.lift) && b.lift > 0 ? { lift: b.lift } : {}) });   // lift is left out while it rests on the shelf
+  /* a book as the tab keeps it; detail (optional) is one of shelf.js DETAILS, in the background color */
+  const bookCopy = b => ({ genre: String(b.genre || ''), width: b.width, height: b.height, ...(S.detailOf(b.detail) ? { detail: b.detail } : {}) });
   const top = b => b.height + (S.isKnick(b) ? b.lift || 0 : 0);   // stitches from the shelf's base up to the top of a book or knick-knack
   const fresh = () => ({ height: S.DEFAULTS.height, length: START_LENGTH, background: START_BG, shelfColor: START_SHELF, shelfName: '', pdfTitle: '', genres: clone(S.GENRES), shelves: [{ books: [] }, { books: [] }] });
   /* only keep what looks like a bookshelf; anything else starts fresh */
@@ -28,7 +30,7 @@
       const genres = Array.isArray(v.genres) && v.genres.length === S.GENRES.length && v.genres.every(g => g && typeof g.name === 'string' && isHex(g.hex)) ? v.genres : clone(S.GENRES);
       const shelves = v.shelves.slice(0, MAX_SHELVES).map(s => ({ books: (Array.isArray(s && s.books) ? s.books : []).filter(b => b && typeof b === 'object')
         .filter(b => !S.isKnick(b) || (Array.isArray(b.rows) && b.rows.length && b.rows.every(r => typeof r === 'string')))
-        .map(b => (S.isKnick(b) ? knick(b) : { genre: String(b.genre || ''), width: b.width, height: b.height })) }));
+        .map(b => (S.isKnick(b) ? knick(b) : bookCopy(b))) }));
       return { height: v.height, length: okLength(v.length) ? v.length : START_LENGTH, background: v.background, shelfColor: isHex(v.shelfColor) ? v.shelfColor : START_SHELF,
         shelfName: typeof v.shelfName === 'string' ? v.shelfName.slice(0, 30) : '', pdfTitle: typeof v.pdfTitle === 'string' ? v.pdfTitle.slice(0, 60) : '', genres, shelves };
     } catch (e) { return fresh(); }
@@ -49,7 +51,7 @@
 
   /* ---------- the shelf as shelf.js sees it ---------- */
   const room = () => st.height - S.DEFAULTS.base;
-  const shelfFor = i => ({ height: st.height, length: st.length, background: st.background, genres: st.genres, books: st.shelves[i].books.map(b => (S.isKnick(b) ? knick(b) : { genre: b.genre, width: b.width, height: b.height })) });
+  const shelfFor = i => ({ height: st.height, length: st.length, background: st.background, genres: st.genres, books: st.shelves[i].books.map(b => (S.isKnick(b) ? knick(b) : bookCopy(b))) });
   const hexOf = b => (S.isKnick(b) ? b.hex : S.genreHex(b.genre, st.genres)) || '#999999';
   const nameOf = (s, k) => S.label(st.shelves[s].books, k);
   /* where each book sits along the shelf (0-based rows, end not included); matches shelf.js build() */
@@ -90,8 +92,24 @@
     if (key === 'height') {
       if (!Number.isInteger(value) || value < 1) return refuse('A book needs to be 1 stitch tall or more.');
       if (value > room()) return refuse(`This shelf has room for books up to ${room()} stitches tall (${st.height} tall, ${S.DEFAULTS.base} under the books).`);
+      const d = S.detailOf(b.detail); if (d && value < d.min) return refuse(`The ${d.name} detail needs the book to be ${d.min} stitches tall or more. Change or remove the detail first.`);
     }
     change(() => { b[key] = value; });
+  }
+  /* Details: tap Add detail and one is picked at random from the styles that fit the book; tap a style to change it.
+     All are in the background color (no extra strand). A style that doesn't fit is refused with the reason. */
+  function setDetail(id, rng) {
+    const b = book(); if (!b || S.isKnick(b)) return;
+    if (id === 'random') {
+      const fits = S.DETAILS.filter(d => d.min <= b.height && d.id !== b.detail);
+      if (!fits.length) return refuse(`This book is ${b.height} stitches tall. Details need a book ${Math.min(...S.DETAILS.map(d => d.min))} stitches tall or more.`);
+      const d = fits[Math.floor((rng || Math.random)() * fits.length) % fits.length];
+      return change(() => { b.detail = d.id; }, `Added ${d.about}, in the background color. Tap another style to change it.`);
+    }
+    if (id == null) return b.detail != null && change(() => { delete b.detail; }, 'Detail removed.');
+    const d = S.detailOf(id); if (!d || id === b.detail) return;
+    if (b.height < d.min) return refuse(`${d.name} needs a book ${d.min} stitches tall or more, and this one is ${b.height}.`);
+    change(() => { b.detail = id; }, `${d.name}: ${d.about}.`);
   }
   function moveBook(dir) {
     const { s, b } = st.sel, list = st.shelves[s].books, to = b + dir;
@@ -198,7 +216,7 @@
       const res = S.build(shelfFor(i));
       if (!res.ok) return { ok: false, msg: `Shelf ${i + 1} can't be crocheted yet: ${res.problems[0].msg}` };
       const list = st.shelves[i].books;
-      const books = res.books.map(p => ({ kind: p.kind, label: S.label(list, p.book), name: p.name, genre: p.genre, hex: p.hex, from: p.from, to: p.to, width: p.width, height: p.height, lift: p.lift || 0 }));
+      const books = res.books.map(p => ({ kind: p.kind, label: S.label(list, p.book), name: p.name, genre: p.genre, hex: p.hex, from: p.from, to: p.to, width: p.width, height: p.height, lift: p.lift || 0, detail: p.detail || null }));
       // color names in the PDF: the background, and each B color by the genres (or knick-knacks) worked in it
       const names = { A0: 'Background' };
       res.plan.B.forEach((e, j) => { const end = j + 1 < res.plan.B.length ? res.plan.B[j + 1].row : Infinity;
@@ -370,8 +388,13 @@
     l.id = 'bkLeft'; r.id = 'bkRight'; u.id = 'bkUp'; d.id = 'bkDown';
     l.disabled = b === 0; r.disabled = b === list.length - 1; u.disabled = s === 0; d.disabled = s === st.shelves.length - 1;
     mRow.append(l, r, u, d);
+    const dRow = el('div', 'row detailRow'); dRow.append(el('span', 'small lab', 'Detail'));
+    if (bk.detail == null) { const a = btn('Add detail', 'sec', () => setDetail('random')); a.id = 'bkDetailAdd'; dRow.append(a, el('span', 'small', 'in the background color')); }
+    else { S.DETAILS.forEach(d => { const x = btn(d.name, 'sec' + (d.id === bk.detail ? ' on' : '') + (d.min > bk.height ? ' cant' : ''), () => setDetail(d.id)); x.dataset.detail = d.id; dRow.append(x); });
+      const rnd = btn('🎲', 'sec', () => setDetail('random'), 'Pick another at random'), rm = btn('Remove detail', 'sec', () => setDetail(null));
+      rnd.id = 'bkDetailRandom'; rm.id = 'bkDetailRemove'; dRow.append(rnd, rm); }
     const xRow = el('div', 'row'); const rm = btn('Remove book', 'sec', removeBook); rm.id = 'bkRemove'; xRow.append(rm);
-    box.append(head, gRow, wRow, hRow, mRow, xRow);
+    box.append(head, gRow, wRow, hRow, dRow, mRow, xRow);
     return box;
   }
 

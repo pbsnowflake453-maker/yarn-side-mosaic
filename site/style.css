@@ -100,3 +100,4 @@ body:not(.carry) .carryOnly,body:not(.carry) #designView:not(.usesCD) .cdDesign{
 .homeMake{margin:4px 0;padding-left:20px}.homeMake li{margin:5px 0}
 .homeStep{display:flex;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid #e3dcd2;padding:6px 0}.homeStep p{margin:0;flex:1}.homeStep button{flex:0 0 auto;padding:7px 10px;font-size:.85rem}
 .pickNames{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.pickNames button{padding:7px 10px;font-size:.85rem}.pickNames button.cant{color:#9a948c;background:#efebe5;border-color:#ddd6cc}.pickNames button.cant.on{outline:2px solid #b9b1a6}
+.detailRow button.cant{color:#9a948c;background:#efebe5;border-color:#ddd6cc}
