@@ -24,7 +24,7 @@
      book's bottom. A B row may show background only where the A rows on both sides show background too, so every
      inset shape starts on the book's row 2 (an A row) and ends on its second-to-last row. min = shortest book it fits. */
   const DETAILS = [
-    { id: 'stripes', name: 'Stripes', min: 11, about: 'two thin stripes across the spine near the top and two near the bottom' },
+    { id: 'stripes', name: 'Stripes', min: 11, about: 'two thin stripes across the spine near the top and two near the bottom, one row in from each side' },
     { id: 'bar', name: 'Bar', min: 8, about: 'a long bar down the middle of the spine' },
     { id: 'blocks', name: 'Blocks', min: 10, about: 'a small block near the top and one near the bottom' },
     { id: 'label', name: 'Label', min: 9, about: 'one block near the top, like a spine label' },
@@ -33,7 +33,7 @@
   function detailCells(id, w, h) {
     const d = detailOf(id); if (!d || !whole(w) || !whole(h) || h < d.min) return null;
     const out = [], box = (j0, j1, k0, k1) => { for (let j = j0; j <= j1; j++) for (let k = k0; k <= k1; k++) out.push([j, k]); };
-    if (id === 'stripes') for (const k of [2, 4, h - 5, h - 3]) box(0, w - 1, k, k);
+    if (id === 'stripes') for (const k of [2, 4, h - 5, h - 3]) box(1, w - 2, k, k);
     if (id === 'bar') { const a = Math.max(2, Math.round(h * 0.2)); box(1, w - 2, a, h - 1 - a); }
     if (id === 'blocks') { const t = Math.max(2, Math.round(h * 0.1)); box(1, w - 2, 2, 1 + t); box(1, w - 2, h - 2 - t, h - 3); }
     if (id === 'label') { const t = Math.max(3, Math.round(h * 0.18)); box(1, w - 2, h - 2 - t, h - 3); }
