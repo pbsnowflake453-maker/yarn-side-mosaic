@@ -25,9 +25,11 @@
 
   /* ================= Views ================= */
   function setView(v) { st.view = v; document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === v));
-    ['start', 'design', 'combine', 'bookshelf'].forEach(k => { $(k + 'View').hidden = k !== v; });
+    ['home', 'start', 'design', 'combine', 'bookshelf'].forEach(k => { $(k + 'View').hidden = k !== v; });
     if (v === 'design') render(); if (v === 'combine' && window.MosaicCombine) window.MosaicCombine.init(); if (v === 'bookshelf' && window.MosaicBookshelf) window.MosaicBookshelf.show(); window.scrollTo({ top: 0 }); }
-  document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { if (b.dataset.view === 'design' && !st.d) { note('startNote', 'Upload a picture and tap <b>Start designing</b>, or open a piece from Combine.'); setView('start'); return; } setView(b.dataset.view); });
+  function go(v) { if (v === 'design' && !st.d) { note('startNote', 'There\'s no design open yet. Upload a picture and tap <b>Start designing</b>, or open a piece from Combine or a shelf from the Bookshelf.'); setView('start'); return; } setView(v); }
+  document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => go(b.dataset.view));
+  document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));   // the buttons on the home page
 
   /* ================= Start: read the picture ================= */
   /* Each picture color gets a letter (role) by hand; nothing merges on screen until you ask to see the letters. */
@@ -523,5 +525,5 @@
       openDesign(rows, hex, groups, msg || 'Opened. Nothing has been changed.', yarn, reference, name); return true; }
   };
   window._mosaicState = st; window._mosaicDerive = () => (st.d ? derive() : null);
-  setView('start');
+  setView('home');
 })();

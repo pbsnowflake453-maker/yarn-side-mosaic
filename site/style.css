@@ -83,3 +83,11 @@ button.sec.on{background:#125765;color:#fff}canvas.painting{touch-action:none;cu
 
 /* Colors C and D are put away for now (features.js). Start never shows them; Design shows them only for an older piece that already uses C or D. */
 body:not(.carry) .carryOnly,body:not(.carry) #designView:not(.usesCD) .cdDesign{display:none!important}
+
+/* Home */
+.views button.homeBtn{flex:0 0 auto;min-width:44px;font-size:1.15rem;padding:6px 10px}
+.home p{margin:6px 0}.home h3{margin:14px 0 6px;font-size:1rem}
+.homeCards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:10px 0}
+.homeCard{background:#f6f1ea;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}.homeCard h3{margin:0;font-size:1rem}.homeCard p{margin:0;flex:1}.homeCard button{align-self:flex-start}
+.homeTips{margin:4px 0;padding-left:20px}.homeTips li{margin:3px 0}
+@media (max-width:480px){.views{gap:4px;padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:8px}.views button{flex:1 1 auto;padding:10px 5px;font-size:.88rem}.views button.homeBtn{min-width:40px;padding:6px 8px}}

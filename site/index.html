@@ -1,9 +1,23 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pixel → Overlay Mosaic Chart</title><link rel="stylesheet" href="style.css"></head><body>
 <header><h1>The Yarn Side · Overlay mosaic designer</h1><p>Everything runs in your browser. Worked flat, bottom up, every row right to left.</p></header>
-<nav class="views" aria-label="Sections"><button data-view="start">Start</button><button data-view="design">Design</button><button data-view="combine">Combine</button><button data-view="bookshelf">Bookshelf</button></nav>
+<nav class="views" aria-label="Sections"><button data-view="home" class="homeBtn" title="Home" aria-label="Home">⌂</button><button data-view="bookshelf">Bookshelf</button><button data-view="start">Start</button><button data-view="design">Design</button><button data-view="combine">Combine</button></nav>
 <main>
-<div id="startView">
+<div id="homeView">
+<section class="home"><h2>Welcome!</h2>
+ <p>Make overlay mosaic crochet patterns from pixel art, or build a bookshelf of the books you read. Pick where to start:</p>
+ <div class="homeCards">
+  <div class="homeCard"><h3>Bookshelf</h3><p class="small">Add a book for each one you read, colored by genre. Each shelf is crocheted on its side. Make one PDF with every shelf, the borders and joining.</p><button type="button" data-go="bookshelf">Build a bookshelf</button></div>
+  <div class="homeCard"><h3>Start from a picture</h3><p class="small">Upload pixel art and give each color a letter: A for the background, B for the contrast. Then tap Start designing.</p><button type="button" data-go="start">Upload a picture</button></div>
+  <div class="homeCard"><h3>Design</h3><p class="small">Paint squares and see the chart, written rows and fabric as you go. Red squares can't be crocheted as drawn; tap Fix to change the fewest. Then make a pattern PDF.</p><button type="button" class="sec" data-go="design">Go to Design</button></div>
+  <div class="homeCard"><h3>Combine</h3><p class="small">Put saved pieces on a board, move and overlap them, then open the board in Design.</p><button type="button" class="sec" data-go="combine">Open Combine</button></div>
+ </div>
+ <p class="small" id="homeNote"></p>
+ <h3>Good to know</h3>
+ <ul class="small homeTips"><li>Your pieces and bookshelf are saved on this device only, in this browser.</li><li>Nothing in your chart changes unless you tap a button that says so, like Fix.</li><li>Patterns are worked flat, bottom up, with every row right to left.</li><li>Tap ⌂ at the top to come back here.</li></ul>
+</section>
+</div>
+<div id="startView" hidden>
 <section><h2>Start from a picture</h2>
  <p class="small">Upload pixel art, check the grid, and pick a letter for each color. Then tap <b>Start designing</b>. You only do this once per picture; everything else happens in Design. To open a saved piece or a board instead, go to Combine.</p>
  <div class="row"><input type="file" id="file" accept="image/*"></div>
