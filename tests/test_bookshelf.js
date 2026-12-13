@@ -177,7 +177,7 @@ test('the knick-knack list shows each saved piece, and why a piece can\'t be use
   const box = P.byId('pickBox'); assert.ok(box, 'list is open');
   const t = box.textContent;
   assert.match(t, /Cup/); assert.match(t, /3 rows × 4 stitches/);
-  assert.match(t, /"Two color" uses a carried color \(C or D\)\. Knick-knacks are one color for now/);
+  assert.match(t, /"Two color" uses more than the A and B letters\. Knick-knacks are one color for now/);
   assert.match(t, /"Wobbly" can't be crocheted sideways/);
   assert.match(t, /"Tall" is 38 stitches tall, and the shelves have room for 31/);
   const adds = []; (function f(e) { if (e.className === 'addKnickOk') adds.push(e); (e.children || []).forEach(f); })(box);

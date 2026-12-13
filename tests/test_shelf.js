@@ -131,7 +131,7 @@ test('a one-color saved piece becomes a knick-knack, as saved, with the empty ed
 });
 test('pieces that can\'t be knick-knacks are refused with the reason, and nothing is changed', () => {
   const why = (rows, extra) => S.knickFromPiece(kp(rows, extra)).msg || '';
-  assert.match(why(['AAAA', 'ABCA', 'AAAA']), /carried color/);
+  assert.match(why(['AAAA', 'ABCA', 'AAAA']), /more than the A and B letters/);
   assert.match(why(CUPK, { groups: [[1, 1, 1]] }), /leaning stitches/);
   assert.match(why(CUPK, { yarn: ['B'] }), /row 1 worked in the other yarn/);
   assert.match(why(CUPK, { plan: { B: [{ row: 2, hex: '#aa3300' }, { row: 4, hex: '#00ff00' }] } }), /changes color partway \(2 colors\)/);

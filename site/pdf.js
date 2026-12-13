@@ -103,7 +103,7 @@
     // ---------- 2. What is overlay mosaic ----------
     fit(() => {
     newPage(); curHead = 'What Is Overlay Mosaic Crochet?'; header(curHead); y = PH - 110;
-    para('Overlay mosaic crochet makes a bold picture using only simple stitches. Each row uses the A or B yarn shown on the chart. Extra colors C and D, when present, are carried along and used only where indicated. Cut the row yarn at the end of each row.', 54, 10.5, false);
+    para('Overlay mosaic crochet makes a bold picture using only simple stitches. Each row uses the A or B yarn shown on the chart.' + (EX.Y ? ' Extra colors C and D, when present, are carried along and used only where indicated.' : '') + ' Cut the row yarn at the end of each row.', 54, 10.5, false);
     y -= 4; sec('How this pattern works');
     ['Worked flat, bottom up. Every row is worked right to left (RS facing). Cut yarn at the end of each row, leaving tails.',
       'Use the yarn indicated for each row. Odd rows normally use A and even rows B, but this chart may override that schedule. The foundation chain is row 0, in A.',
@@ -156,7 +156,7 @@
     if (SH) para(`Every shelf has its own section with its own chart and written rows. This page uses Shelf 1 as the example. The charts are drawn on their side, the way you crochet each panel: stitch 1 at the right edge is the shelf bottom, and row 1 is the left end of the shelf.`);
     [`Start at the bottom. Row 0 is the foundation chain (ch ${n} in ${nm(Y[0])}); it is not drawn on the chart. Row 1 is the first charted row.`,
       `Read every row from RIGHT to LEFT, the same direction you crochet. Stitch 1 is at the right edge and stitch ${n} is at the left edge; stitch numbers run across the top and bottom.`,
-      `Row numbers are printed on both sides, next to color swatches and labels for every yarn used in that row (for example, A1 + C2 + D). The first color is the row yarn; additional colors are carried strands. ${colorTxt}`,
+      EX.Y ? `Row numbers are printed on both sides, next to color swatches and labels for every yarn used in that row (for example, A1 + C2 + D). The first color is the row yarn; additional colors are carried strands. ${colorTxt}` : `Row numbers are printed on both sides, next to a color swatch and label for the yarn used in that row (for example, A1 or B2). ${colorTxt}`,
       'Plain square = sc in back loop only, in the color of that row.', 'X square = dc in front loop of the stitch two rows below, worked in front of the previous row.',
       'BS square = border stitch at each end of the row (sc through both loops). Every row starts and ends with BS.', splitTxt, tip].filter(Boolean).forEach(t => para(t));
     y -= 6; sec(`Example: Row ${ex} (${SHOW === n ? 'all' : 'first ' + SHOW} stitches, right edge)`);

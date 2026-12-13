@@ -127,6 +127,13 @@ test('the single-design PDF is exactly as it was before batch 5, apart from the 
   const was = line(old), now = line(fs.readFileSync(path.join(site, 'pdf.js'), 'utf8'));
   assert.match(was, /beside the BS on the sides/); assert.match(now, /right into the edge stitches/);
   assert.ok(old.includes(was)); old = old.replace(was, now);
+  // and the C / D wording she asked to put away (Dec 13): it only shows when a design carries C or D
+  for (const [from, to] of [
+    ["Each row uses the A or B yarn shown on the chart. Extra colors C and D, when present, are carried along and used only where indicated. Cut the row yarn at the end of each row.'",
+      "Each row uses the A or B yarn shown on the chart.' + (EX.Y ? ' Extra colors C and D, when present, are carried along and used only where indicated.' : '') + ' Cut the row yarn at the end of each row.'"],
+    ["`Row numbers are printed on both sides, next to color swatches and labels for every yarn used in that row (for example, A1 + C2 + D). The first color is the row yarn; additional colors are carried strands. ${colorTxt}`",
+      "EX.Y ? `Row numbers are printed on both sides, next to color swatches and labels for every yarn used in that row (for example, A1 + C2 + D). The first color is the row yarn; additional colors are carried strands. ${colorTxt}` : `Row numbers are printed on both sides, next to a color swatch and label for the yarn used in that row (for example, A1 or B2). ${colorTxt}`"]]) {
+    assert.ok(old.includes(from), 'old wording found'); old = old.replace(from, to); }
   const run = async src => { const a = setup(src); a.window.MosaicRender.drawPreview = () => ({ width: 2, height: 2, toDataURL: () => PNG });
     a.open(['AAAAA', 'BABAB', 'AAAAA', 'BBABB', 'AAAAA']);
     for (const [project, border] of [['chart', 'A'], ['blanket', 'B'], ['pillow', 'C'], ['wall', 'A']]) {
@@ -136,6 +143,7 @@ test('the single-design PDF is exactly as it was before batch 5, apart from the 
   const before = await run(old), after = await run(null);
   assert.deepEqual(after.pages, before.pages); assert.deepEqual(after.text, before.text);
   assert.ok(after.text.join(' ').replace(/\s+/g, ' ').includes('Up each side, work 1 sl st into the BS at the end of each row'), 'blanket border says where to work');
+  assert.ok(!/C and D|carried/.test(after.text.join(' ')), 'no C / D wording for a design without them');
 });
 
 (async () => {

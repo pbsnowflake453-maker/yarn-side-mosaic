@@ -10,6 +10,7 @@
   const saveAll = () => { store(LIB, st.lib); store(BOARD, st.board); };
   const piece = id => st.lib.find(p => p.id === id);
   const uid = () => Math.random().toString(36).slice(2, 9);
+  const CARRY = () => !!(root.YarnSideFeatures && root.YarnSideFeatures.carry);   // colors C and D are put away for now (features.js)
 
   /* ---------- piece geometry ---------- */
   const fullW = p => p.rows[0].length, fullH = p => p.rows.length;
@@ -124,6 +125,7 @@
   function drawColors(B) { const box = $('colorBox'); box.innerHTML = ''; const name = ii => (piece(st.board.items[ii].pid) || {}).name || 'piece';
     const mk = (t, cls, fn) => { const b = document.createElement('button'); b.className = cls || 'sec'; b.innerHTML = t; b.onclick = fn; return b; };
     const remapBtns = (ii, from) => { const it = st.board.items[ii], L0 = Object.keys(it.remap || {}).find(k => it.remap[k] === from) || from;
+      if (!CARRY()) return [];   // colors C and D are put away for now (features.js)
       return 'CD'.split('').filter(L => L !== from).map(L => mk(`Make ${name(ii)}'s ${from} a ${L}`, 'sec', () => { it.remap = Object.assign({}, it.remap, { [L0]: L }); saveAll(); draw(); })); };
     B.yarnConflicts.forEach(c => { const d = document.createElement('div'); d.className = 'q';
       d.textContent = `Row ${c.row}: design pieces use different working yarns. Choose the yarn for this board row; check the result in Design.`;
@@ -131,7 +133,7 @@
         st.board.choices = Object.assign({}, st.board.choices, { [c.key]: o.L }); saveAll(); draw();
       }))); box.appendChild(d); });
     B.conflicts.forEach(c => { const d = document.createElement('div'); d.className = 'q';
-      d.innerHTML = `<div class="small"><b>${c.L === 'C' || c.L === 'D' ? 'Strand ' + c.L : c.L + ' yarn'}, ${span(c.rows)}:</b> pieces want different colors. Pick one, or move a piece's color to a carried strand so both stay.</div>`;
+      d.innerHTML = `<div class="small"><b>${c.L === 'C' || c.L === 'D' ? 'Strand ' + c.L : c.L + ' yarn'}, ${span(c.rows)}:</b> pieces want different colors. ${CARRY() || c.L === 'C' || c.L === 'D' ? 'Pick one, or move a piece\'s color to a carried strand so both stay.' : 'Pick the color for these rows.'}</div>`;
       const r = document.createElement('div'); r.className = 'row';
       c.opts.forEach(o => r.append(mk(`<i class="mini" style="background:${o.hex}"></i> ${[...o.items].map(name).join(', ')}`, 'sec', () => { st.board.choices = Object.assign({}, st.board.choices, { [c.key]: o.hex }); saveAll(); draw(); })));
       if (c.L === 'A' || c.L === 'B') c.opts.forEach(o => [...o.items].forEach(ii => remapBtns(ii, c.L).forEach(b => r.append(b))));
@@ -147,7 +149,7 @@
     const lb = $('pLetters'); lb.innerHTML = '<span class="small lab">Letters</span>'; const pl = pplan(p);
     'ABCD'.split('').filter(L => p.rows.some(r => r.includes(L))).forEach(L0 => { const g = document.createElement('span'); g.className = 'small remap';
       g.innerHTML = `<i class="mini" style="background:${pl[L0][0].hex}"></i> ${L0} →`;
-      'ABCD'.split('').forEach(L => { const b = document.createElement('button'); b.className = 'sec' + (letterOf(it, L0) === L ? ' on' : ''); b.textContent = L;
+      (CARRY() || p.rows.some(r => /[CD]/.test(r)) ? 'ABCD' : 'AB').split('').forEach(L => { const b = document.createElement('button'); b.className = 'sec' + (letterOf(it, L0) === L ? ' on' : ''); b.textContent = L;
         b.onclick = () => { it.remap = Object.assign({}, it.remap, { [L0]: L }); if (L === L0) delete it.remap[L0]; saveAll(); draw(); }; g.appendChild(b); });
       lb.appendChild(g); });
     $('selInfo').textContent = `· ${d.w} × ${d.h} squares · ${p.kind === 'chart' ? 'design' : 'picture'}${it.flip ? ' · mirrored' : ''}`;

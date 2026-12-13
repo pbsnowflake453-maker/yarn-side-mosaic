@@ -69,7 +69,7 @@
     const P = p.rows.slice().reverse().map(r => [...r]);   // bottom-up, index 0 = row 1
     const W = P[0].length;
     if (!W || P.some(r => r.length !== W)) return { ok: false, msg: `${what} can't be read.` };
-    if (P.some(r => r.some(ch => ch === 'C' || ch === 'D'))) return { ok: false, msg: `${what} uses a carried color (C or D). Knick-knacks are one color for now.` };
+    if (P.some(r => r.some(ch => ch === 'C' || ch === 'D'))) return { ok: false, msg: `${what} uses more than the A and B letters. Knick-knacks are one color for now.` };
     if (Array.isArray(p.groups) && p.groups.length) return { ok: false, msg: `${what} has leaning stitches, which can't go on a shelf. Take them out in Design and save it again.` };
     const ownY = r => (r % 2 ? 'A' : 'B');
     const yarnRow = Array.isArray(p.yarn) ? p.yarn.findIndex((y, i) => y && y !== ownY(i + 1)) : -1;

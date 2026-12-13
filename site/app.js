@@ -6,6 +6,9 @@
 (function () {
   'use strict';
   const M = window.Mosaic, Rn = window.MosaicRender, C = window.MosaicColors, W8 = () => window.MosaicWritten, $ = id => document.getElementById(id);
+  /* colors C and D (carried strands) are put away for now: only A and B are offered (features.js) */
+  const CARRY = !!(window.YarnSideFeatures && window.YarnSideFeatures.carry), LETTERS = CARRY ? 'ABCD' : 'AB';
+  if (document.body && document.body.classList) document.body.classList.toggle('carry', CARRY);
   const st = {
     // Start
     img: null, sourceReference: null, det: null, samp: null, role: [], letterHex: {}, selSw: -1, showLetters: false, bg: 0, scale: 1, mergeMode: false, mergeFrom: null, impHist: [],
@@ -78,7 +81,7 @@
       if (st.mergeMode && st.mergeFrom === i) d.classList.add('from');
       d.onclick = () => { if (st.mergeMode) return mergeTap(i); st.selSw = st.selSw === i ? -1 : i; drawPalette(); };
       const rs = document.createElement('div'); rs.className = 'roles';
-      for (const L of 'ABCD') { const bt = document.createElement('button'); bt.type = 'button'; bt.textContent = L; bt.className = L === role ? 'on' : '';
+      for (const L of LETTERS) { const bt = document.createElement('button'); bt.type = 'button'; bt.textContent = L; bt.className = L === role ? 'on' : '';
         bt.setAttribute('aria-label', `Make this color ${L}`); bt.onclick = () => { setRole(i, role === L ? null : L); st.selSw = i; drawPalette(); }; rs.appendChild(bt); }
       const cnt = document.createElement('div'); cnt.className = 'small swn'; cnt.textContent = `${s.counts[i]} sq`;
       w.append(d, rs, cnt); box.appendChild(w); });
@@ -251,8 +254,10 @@
     delete $('dNote').dataset.keep;
     ['A', 'B', 'C', 'D'].forEach(L => { const hx = st.plan[L][0].hex; $('col' + L).value = hx; document.querySelectorAll(`[data-tool="${L}"] .dot`).forEach(e => { e.style.background = hx; }); });
     $('carryLegend').hidden = !D.two.length;
+    if ($('designView').classList) $('designView').classList.toggle('usesCD', usesCD());   // an older piece with C or D still shows their tools
     renderOut(D);
   }
+  const usesCD = () => !!st.d && st.d.P.some(r => r.some(L => L === 'C' || L === 'D'));
   /* tap / drag on the editor */
   function bindPaint(cv, D) { const d = st.d, H = D.H, k = cv._cell; let down = false, last = '', before = null;
     const at = e => { const b = cv.getBoundingClientRect(); return [Math.floor((e.clientY - b.top) * cv.height / b.height / k), Math.floor((e.clientX - b.left) * cv.width / b.width / k)]; };
@@ -263,7 +268,7 @@
       if (sg) { down = false; addSuggestions([sg], `<b class="ok">✔ Added</b> ${SYM[sg[2]]} on row ${sg[0] + 1}: the written row says “${{ 1: '2 dc in next st then sk 1', 2: 'sk 1 then 2 dc in next st' }[sg[2]]}”.`); return; }
       if ('ABCD'.includes(t)) { if (d.P[i][c] === t) return; d.P[i][c] = t; d.mine[i][c] = 1; d.auto[i][c] = 0;
         fill(r, c, t === 'C' || t === 'D' ? strandRGB(t === 'C' ? 1 : 2, i + 1) : C.hexToRgb(C.colorOf(st.plan, t, i + 1))); }
-      else if (t === 'cycle') { const order = 'ABCD', cur = d.P[i][c] || 'A', next = order[(order.indexOf(cur) + 1) % 4];
+      else if (t === 'cycle') { const order = CARRY || usesCD() ? 'ABCD' : 'AB', cur = d.P[i][c] || 'A', next = order[(order.indexOf(cur) + 1) % order.length];
         d.P[i][c] = next; d.mine[i][c] = 1; d.auto[i][c] = 0;
         fill(r, c, next === 'C' || next === 'D' ? strandRGB(next === 'C' ? 1 : 2, i + 1) : C.hexToRgb(C.colorOf(st.plan, next, i + 1))); }
       else if (t === 'keep' || t === 'unkeep') { const v = t === 'keep' ? 1 : 0; if (d.K[i][c] === v) return; d.K[i][c] = v; }

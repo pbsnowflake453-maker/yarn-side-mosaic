@@ -80,3 +80,6 @@ button.sec.on{background:#125765;color:#fff}canvas.painting{touch-action:none;cu
 #shH,#shL{font-size:16px}#shL{width:76px}.genreLab{margin:3px 8px 3px 0}
 .pickItem{border-top:1px solid #e3dcd2;padding:6px 0}.pickItem .row{gap:8px;margin:4px 0;align-items:center}.pickItem p{margin:4px 0}
 .knickPic canvas{display:block;border-radius:4px}.pickBox .addKnickOk{padding:8px 14px}
+
+/* Colors C and D are put away for now (features.js). Start never shows them; Design shows them only for an older piece that already uses C or D. */
+body:not(.carry) .carryOnly,body:not(.carry) #designView:not(.usesCD) .cdDesign{display:none!important}
