@@ -99,11 +99,11 @@
 
   /* Randomize: random books fill the empty space at the end of every shelf. Books and knick-knacks already on the
      shelves stay exactly as they are. Each new book gets a random genre, a width that fits (5, 7 or 9 rows) and a
-     height from about 3/5 of the room up to the full room. One Undo takes them all back off. */
+     height from 70% of the room up to the full room. One Undo takes them all back off. */
   function randomize(rng) {
     const rand = rng || Math.random, pick = a => a[Math.floor(rand() * a.length) % a.length];
     if (room() < 1) return refuse('The shelf is too short for books. Make it taller first.');
-    const lo = Math.max(1, Math.round(room() * 0.6)), plan = st.shelves.map(() => []);
+    const lo = Math.max(1, Math.ceil(room() * 0.7)), plan = st.shelves.map(() => []);
     st.shelves.forEach((sh, i) => {
       let left = free(i), n = sh.books.length;
       for (;;) { const gap = n ? S.DEFAULTS.gap : 0, fits = S.WIDTHS.filter(w => gap + w <= left); if (!fits.length) break;

@@ -238,7 +238,7 @@ test('Randomize fills the empty space on every shelf with random books, keeps wh
   assert.ok(s.shelves[0].books.length > 5 && s.shelves[1].books.length > 5);
   for (let i = 0; i < 2; i++) {
     assert.ok(P.B.free(i) < 6, 'no room left for even the narrowest book');
-    s.shelves[i].books.filter(b => !b.kind).forEach(b => { assert.ok([5, 7, 9].includes(b.width)); assert.ok(b.height >= 19 && b.height <= 31); });
+    s.shelves[i].books.filter(b => !b.kind).forEach(b => { assert.ok([5, 7, 9].includes(b.width)); assert.ok(b.height >= 22 && b.height <= 31); });
     const r = P.ctx.MosaicShelf.build(P.B.shelfFor(i)); assert.equal(r.ok, true, JSON.stringify(r.problems)); assert.equal(P.ctx.Mosaic.check(r.F).bad.length, 0);
   }
   assert.match(P.note(), /random books in the empty space/);
