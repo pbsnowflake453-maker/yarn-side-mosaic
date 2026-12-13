@@ -35,7 +35,9 @@
   /* Knick-knacks: one-color pieces from My pieces, already turned sideways in Design. On a shelf a knick-knack is
      { kind: 'knick', name, hex, rows } where rows run along the shelf (first = its left end) and character k of a row
      is stitch k counted up from the top of the shelf's base ('1' = knick-knack color, '0' = background).
-     Like a book it sits between background rows and must start and end on a B row. */
+     Like a book it sits between background rows and must start and end on a B row.
+     lift (optional, default 0) = background stitches under the knick-knack, so it can sit higher up the shelf
+     instead of resting on the bottom. Lifting never changes whether it can be crocheted. */
   const isKnick = b => !!b && b.kind === 'knick';
   const label = (books, i) => { const b = books[i]; if (isKnick(b)) return `The knick-knack "${b.name || 'piece'}"`; let n = 0; for (let k = 0; k <= i; k++) if (!isKnick(books[k])) n++; return `Book ${n}`; };
   const knickGridOK = k => Array.isArray(k.rows) && k.rows.length > 0 && k.rows.every(r => typeof r === 'string' && r.length === k.rows[0].length && r.length > 0 && /^[01]+$/.test(r));
@@ -113,7 +115,10 @@
         const why = knickProblem(b);
         if (why) return say(why, i);
         if (b.width !== b.rows.length || b.height !== b.rows[0].length) return say(`${n} has the wrong size saved with it.`, i);
+        const lift = b.lift == null ? 0 : b.lift;
+        if (!whole(lift) || lift < 0) return say(`${n} needs a whole number of stitches under it (0 or more).`, i);
         if (room != null && b.height > room) say(`${n} is ${b.height} stitches tall, but the shelf only has room for ${room} (${s.height} tall, ${s.base} under the books).`, i);
+        else if (room != null && lift + b.height > room) say(`${n} is raised ${lift} stitch${lift === 1 ? '' : 'es'}, so its top would be past the top of the shelf. Lower it ${lift + b.height - room} or make the shelf taller.`, i);
         return;
       }
       if (!WIDTHS.includes(b.width)) say(`${n} is ${b.width} rows wide. Books can be 5, 7 or 9 rows wide, so each book starts and ends on a genre-color row.`, i);
@@ -138,9 +143,9 @@
       if (i) for (let r = 0; r < s.gap; r++) F.push(bg());
       const from = F.length + 1, hex = normHex(b.hex != null ? b.hex : genreHex(b.genre, shelf.genres));
       // stitches s.base+1 .. s.base+height counted from the shelf bottom (the chart's right edge) are the book
-      if (isKnick(b)) b.rows.forEach(line => { const row = bg(); for (let k = 0; k < line.length; k++) if (line[k] === '1') row[W - 1 - s.base - k] = 1; F.push(row); });
+      if (isKnick(b)) { const up = s.base + (b.lift || 0); b.rows.forEach(line => { const row = bg(); for (let k = 0; k < line.length; k++) if (line[k] === '1') row[W - 1 - up - k] = 1; F.push(row); }); }
       else for (let r = 0; r < b.width; r++) { const row = bg(); for (let k = 0; k < b.height; k++) row[W - 1 - s.base - k] = 1; F.push(row); }
-      placed.push({ book: i, kind: isKnick(b) ? 'knick' : 'book', name: isKnick(b) ? b.name : null, from, to: F.length, hex, genre: b.genre || null, width: b.width, height: b.height });
+      placed.push({ book: i, kind: isKnick(b) ? 'knick' : 'book', name: isKnick(b) ? b.name : null, from, to: F.length, hex, genre: b.genre || null, width: b.width, height: b.height, lift: isKnick(b) ? (b.lift || 0) : 0 });
     });
     for (let r = 0, t = tailOf(shelf, s); r < t; r++) F.push(bg());
     const H = F.length;

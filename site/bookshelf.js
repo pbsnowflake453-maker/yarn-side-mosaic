@@ -16,7 +16,9 @@
 
   const okLength = v => Number.isInteger(v) && v >= 3 && v % 2 === 1;
   /* a knick-knack as the tab keeps it: a copy of the grid, so changing or deleting the saved piece later leaves the shelf alone */
-  const knick = b => ({ kind: 'knick', name: String(b.name || 'Knick-knack'), hex: String(b.hex || ''), rows: b.rows.slice(), width: b.rows.length, height: b.rows[0].length });
+  const knick = b => ({ kind: 'knick', name: String(b.name || 'Knick-knack'), hex: String(b.hex || ''), rows: b.rows.slice(), width: b.rows.length, height: b.rows[0].length,
+    ...(Number.isInteger(b.lift) && b.lift > 0 ? { lift: b.lift } : {}) });   // lift is left out while it rests on the shelf
+  const top = b => b.height + (S.isKnick(b) ? b.lift || 0 : 0);   // stitches from the shelf's base up to the top of a book or knick-knack
   const fresh = () => ({ height: S.DEFAULTS.height, length: START_LENGTH, background: START_BG, shelfColor: START_SHELF, shelfName: '', pdfTitle: '', genres: clone(S.GENRES), shelves: [{ books: [] }, { books: [] }] });
   /* only keep what looks like a bookshelf; anything else starts fresh */
   function loadSaved() {
@@ -76,7 +78,13 @@
   }
   function setBook(key, value) {
     const b = book(); if (!b || b[key] === value) return;
-    if (S.isKnick(b)) { if (key !== 'hex' || !isHex(value)) return; return change(() => { b.hex = value.toLowerCase(); }); }
+    if (S.isKnick(b)) {
+      if (key === 'hex') { if (!isHex(value)) return; return change(() => { b.hex = value.toLowerCase(); }); }
+      if (key !== 'lift') return;
+      if (!Number.isInteger(value) || value < 0) return refuse('It is already resting on the shelf.');
+      if (value + b.height > room()) return refuse(`"${b.name}" is ${b.height} stitches tall, so on this shelf it can go up ${room() - b.height} at most. Make the shelves taller to raise it more.`);
+      return change(() => { if (value) b.lift = value; else delete b.lift; }, value ? `Raised ${value} stitch${value === 1 ? '' : 'es'} above the shelf.` : 'Resting on the shelf.');
+    }
     if (key === 'width' && !S.WIDTHS.includes(value)) return refuse('Books can be 5, 7 or 9 rows wide.');
     if (key === 'width' && value > b.width && value - b.width > free(st.sel.s)) return refuse(full(st.sel.s, `${value - b.width} more rows to make this book ${value} wide`));
     if (key === 'height') {
@@ -141,8 +149,9 @@
     if (v === st.height) return;
     if (!Number.isInteger(v) || v < 2) return refuse('The shelf height must be a whole number of stitches, 2 or more.');
     const r = v - S.DEFAULTS.base; let tall = null;
-    st.shelves.forEach((sh, s) => sh.books.forEach((b, k) => { if (b.height > r && (!tall || b.height > tall.h)) tall = { s, k, h: b.height }; }));
-    if (tall) return refuse(`${nameOf(tall.s, tall.k)} on shelf ${tall.s + 1} is ${tall.h} stitches tall, so the shelf needs to be at least ${tall.h + S.DEFAULTS.base}. ${S.isKnick(st.shelves[tall.s].books[tall.k]) ? 'Take it off that shelf first.' : 'Make that book shorter first.'}`);
+    st.shelves.forEach((sh, s) => sh.books.forEach((b, k) => { if (top(b) > r && (!tall || top(b) > tall.h)) tall = { s, k, h: top(b) }; }));
+    if (tall) { const kb = st.shelves[tall.s].books[tall.k], raised = S.isKnick(kb) && kb.lift;
+      return refuse(`${nameOf(tall.s, tall.k)} on shelf ${tall.s + 1} ${raised ? 'reaches' : 'is'} ${tall.h} stitches ${raised ? 'up' : 'tall'}, so the shelf needs to be at least ${tall.h + S.DEFAULTS.base}. ${raised ? 'Lower it first.' : S.isKnick(kb) ? 'Take it off that shelf first.' : 'Make that book shorter first.'}`); }
     change(() => { st.height = v; });
   }
 
@@ -189,7 +198,7 @@
       const res = S.build(shelfFor(i));
       if (!res.ok) return { ok: false, msg: `Shelf ${i + 1} can't be crocheted yet: ${res.problems[0].msg}` };
       const list = st.shelves[i].books;
-      const books = res.books.map(p => ({ kind: p.kind, label: S.label(list, p.book), name: p.name, genre: p.genre, hex: p.hex, from: p.from, to: p.to, width: p.width, height: p.height }));
+      const books = res.books.map(p => ({ kind: p.kind, label: S.label(list, p.book), name: p.name, genre: p.genre, hex: p.hex, from: p.from, to: p.to, width: p.width, height: p.height, lift: p.lift || 0 }));
       // color names in the PDF: the background, and each B color by the genres (or knick-knacks) worked in it
       const names = { A0: 'Background' };
       res.plan.B.forEach((e, j) => { const end = j + 1 < res.plan.B.length ? res.plan.B[j + 1].row : Infinity;
@@ -268,10 +277,10 @@
         for (let k = 0; k < H; k++) if (row[H - 1 - k]) { g.fillStyle = hx; g.fillRect(Math.floor(r * sx), Math.floor((H - 1 - k) * sy), Math.ceil(sx), Math.ceil(sy)); } });
     } else st.shelves[i].books.forEach((b, k) => { const p = L.books[k], top = Math.max(0, H - base - b.height);
       g.fillStyle = hexOf(b);
-      if (S.isKnick(b)) b.rows.forEach((line, r) => { for (let q = 0; q < line.length; q++) if (line[q] === '1' && H - base - 1 - q >= 0) g.fillRect(Math.floor((p.x0 + r) * sx), Math.floor((H - base - 1 - q) * sy), Math.ceil(sx), Math.ceil(sy)); });
+      if (S.isKnick(b)) { const up = base + (b.lift || 0); b.rows.forEach((line, r) => { for (let q = 0; q < line.length; q++) if (line[q] === '1' && H - up - 1 - q >= 0) g.fillRect(Math.floor((p.x0 + r) * sx), Math.floor((H - up - 1 - q) * sy), Math.ceil(sx), Math.ceil(sy)); }); }
       else g.fillRect(p.x0 * sx, top * sy, b.width * sx, (H - base - top) * sy); });
-    const box = (k, color, w) => { const p = L.books[k], b = st.shelves[i].books[k], top = Math.max(0, H - base - b.height);
-      g.lineWidth = w * dpr; g.strokeStyle = color; g.strokeRect(p.x0 * sx + g.lineWidth / 2, top * sy + g.lineWidth / 2, b.width * sx - g.lineWidth, (H - base - top) * sy - g.lineWidth); };
+    const box = (k, color, w) => { const p = L.books[k], b = st.shelves[i].books[k], low = H - base - (S.isKnick(b) ? b.lift || 0 : 0), hi = Math.max(0, low - b.height);
+      g.lineWidth = w * dpr; g.strokeStyle = color; g.strokeRect(p.x0 * sx + g.lineWidth / 2, hi * sy + g.lineWidth / 2, b.width * sx - g.lineWidth, (low - hi) * sy - g.lineWidth); };
     problemBooks.forEach(k => box(k, '#e0001b', 2));
     if (st.sel && st.sel.s === i && L.books[st.sel.b]) { box(st.sel.b, '#ffffff', 3); box(st.sel.b, '#125765', 1.5); }
     cv._layout = L;
@@ -318,7 +327,7 @@
   function knickPanel() {
     const { s, b } = st.sel, bk = book(), list = st.shelves[s].books, box = el('div', 'bookBox'); box.id = 'bookBox';
     const head = el('div', 'row'); head.append(el('b', '', `Knick-knack "${bk.name}" on shelf ${s + 1}`), btn('Done', 'sec', () => { st.sel = null; st.msg = ''; render(); }));
-    const info = el('p', 'small', `${bk.width} rows × ${bk.height} stitches. It's a copy of the saved piece, so changing the piece later won't change the shelf.`);
+    const info = el('p', 'small', `${bk.width} rows × ${bk.height} stitches. It's a copy of the saved piece, so changing the piece later won't change the shelf. Raise it to sit it higher up the shelf, like on a stand.`);
     const cRow = el('div', 'row'), lab = el('label', 'small hexLab'), inp = el('input'); inp.type = 'color'; inp.value = bk.hex; inp.id = 'kkColor';
     inp.onchange = () => setBook('hex', inp.value); lab.append(document.createTextNode('Color '), inp); cRow.append(lab);
     const mRow = el('div', 'row'); mRow.append(el('span', 'small lab', 'Move'));
@@ -327,8 +336,15 @@
     l.id = 'bkLeft'; r.id = 'bkRight'; u.id = 'bkUp'; d.id = 'bkDown';
     l.disabled = b === 0; r.disabled = b === list.length - 1; u.disabled = s === 0; d.disabled = s === st.shelves.length - 1;
     mRow.append(l, r, u, d);
+    const lift = bk.lift || 0, most = Math.max(0, room() - bk.height);
+    const hRow = el('div', 'row'); hRow.append(el('span', 'small lab', 'Height'));
+    const dn = btn('Lower', 'sec', () => setBook('lift', lift - 1), 'Move it down 1 stitch'), up = btn('Raise', 'sec', () => setBook('lift', lift + 1), 'Move it up 1 stitch');
+    const floor = btn('Back on the shelf', 'sec', () => setBook('lift', 0), 'Rest it on the bottom of the shelf');
+    dn.id = 'kkLower'; up.id = 'kkRaise'; floor.id = 'kkFloor'; dn.disabled = lift <= 0; up.disabled = lift >= most; floor.disabled = lift <= 0;
+    hRow.append(dn, up, el('span', 'small', lift ? `${lift} stitch${lift === 1 ? '' : 'es'} above the shelf (up to ${most})` : most ? `resting on the shelf (can go up ${most})` : 'resting on the shelf (no room to raise it)'));
+    if (lift) hRow.append(floor);
     const xRow = el('div', 'row'); const rm = btn('Remove knick-knack', 'sec', removeBook); rm.id = 'bkRemove'; xRow.append(rm);
-    box.append(head, info, cRow, mRow, xRow);
+    box.append(head, info, cRow, mRow, hRow, xRow);
     return box;
   }
 

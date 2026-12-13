@@ -318,7 +318,7 @@
         catch (e) { if (root.console) root.console.warn('Shelf picture left out of the PDF.', e); } }
       y -= 4; sec('On this shelf, left to right');
       (d.books || []).forEach(b => { const rows = b.from === b.to ? `row ${b.from}` : `rows ${b.from}-${b.to}`;
-        swatch(b.hex, b.kind === 'knick' ? `${b.label}: ${rows} (${b.width} rows wide), ${b.height} sts tall` : `${b.label} - ${b.genre || 'Book'}: ${rows} (${b.width} rows wide), ${b.height} sts tall`); });
+        swatch(b.hex, b.kind === 'knick' ? `${b.label}: ${rows} (${b.width} rows wide), ${b.height} sts tall${b.lift ? `, raised ${b.lift} st${b.lift === 1 ? '' : 's'} above the shelf` : ''}` : `${b.label} - ${b.genre || 'Book'}: ${rows} (${b.width} rows wide), ${b.height} sts tall`); });
       y -= 4; sec(`Colors for Shelf ${i + 1}`); Y.forEach(e => swatch(e.hex, yarnLine(e)));
       footer();
     }

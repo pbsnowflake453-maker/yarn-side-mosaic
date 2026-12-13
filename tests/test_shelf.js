@@ -141,4 +141,14 @@ test('pieces that can\'t be knick-knacks are refused with the reason, and nothin
   assert.match(why(['AAAA', 'AAAA']), /no colored squares/);
   const p = kp(CUPK), copy = JSON.stringify(p); S.knickFromPiece(p); assert.equal(JSON.stringify(p), copy, 'the saved piece is untouched');
 });
+test('a raised knick-knack sits higher up the shelf; too high is refused and nothing is changed', () => {
+  const k = { kind: 'knick', name: 'Cup', hex: '#aa3300', rows: ['1111', '1001', '1111'], width: 3, height: 4 };
+  const sh = lift => ({ height: 12, background: '#ffffff', books: [{ genre: 'Horror', width: 5, height: 3 }, Object.assign({}, k, { lift })] });
+  for (let lift = 0; lift <= 7; lift++) { const r = S.build(sh(lift)); assert.equal(r.ok, true, `lift ${lift}`); assert.equal(M.check(r.F).bad.length, 0);
+    const row = r.F[r.books[1].from - 1]; assert.equal(row[11 - 1 - lift], 1, `bottom of the cup is ${lift} up`); if (lift) assert.equal(row[10], 0); }
+  const bad = sh(8), copy = JSON.stringify(bad), r = S.build(bad);
+  assert.equal(r.ok, false); assert.match(r.problems[0].msg, /raised 8 stitches, so its top would be past the top of the shelf\. Lower it 1/);
+  assert.equal(JSON.stringify(bad), copy);
+  assert.match(S.problems(sh(-1))[0].msg, /whole number of stitches under it/);
+});
 console.log(`${checks} shelf checks passed`);

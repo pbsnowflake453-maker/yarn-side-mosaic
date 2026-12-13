@@ -223,6 +223,29 @@ test('a knick-knack is refused when the shelf is full or too short for it, and n
   assert.equal(P.st().height, 33);
 });
 
+test('a knick-knack can be raised and lowered on its shelf, never past the top, and it still passes the stitch checker', () => {
+  const P = withPieces(); P.addTo = i => (function f(e) { if (e.className === 'addBook') return e; for (const c of e.children || []) { const r = f(c); if (r) return r; } })(P.ids.get('shelves').children[i]).onclick({});
+  P.addTo(0); tapAddKnick(P, 0); P.tap(e => e.className === 'addKnickOk');
+  assert.equal(P.byId('kkLower').disabled, true, 'it starts resting on the shelf');
+  assert.match(P.byId('bookBox').textContent, /resting on the shelf \(can go up 27\)/);
+  for (let i = 0; i < 5; i++) P.tap(e => e.id === 'kkRaise');
+  assert.equal(P.st().shelves[0].books[1].lift, 5); assert.match(P.note(), /Raised 5 stitches above the shelf/);
+  let r = P.ctx.MosaicShelf.build(P.B.shelfFor(0)); assert.equal(r.ok, true, JSON.stringify(r.problems));
+  assert.equal(P.ctx.Mosaic.check(r.F).bad.length, 0);
+  const k = r.books[1]; assert.equal(k.lift, 5);
+  assert.equal(r.F[k.from - 1][30], 0, 'nothing on the base any more'); assert.equal(r.F[k.from - 1][25], 1, 'its bottom is 5 stitches up');
+  const Q = page(P.storage); assert.equal(Q.st().shelves[0].books[1].lift, 5, 'the height comes back after a reload');
+  // never past the top of the shelf
+  P.B.state.shelves[0].books[1].lift = 26; P.B.show(); P.tap(e => e.id === 'kkRaise');
+  assert.equal(P.st().shelves[0].books[1].lift, 27); assert.equal(P.byId('kkRaise').disabled, true);
+  const H = P.ids.get('shH'); H.value = '31'; H.onchange();
+  assert.match(P.note(), /The knick-knack "Cup" on shelf 1 reaches 31 stitches up, so the shelf needs to be at least 32\. Lower it first/);
+  assert.equal(P.st().height, 32, 'nothing changed');
+  P.tap(e => e.id === 'kkFloor'); assert.equal('lift' in P.st().shelves[0].books[1], false, 'back on the shelf');
+  r = P.ctx.MosaicShelf.build(P.B.shelfFor(0)); assert.equal(r.F[r.books[1].from - 1][30], 1, 'resting on the base again');
+  P.ids.get('shUndo').onclick(); assert.equal(P.st().shelves[0].books[1].lift, 27, 'Undo takes it back up');
+});
+
 test('a saved knick-knack that was changed by hand is shown as a problem, not fixed', () => {
   const saved = { height: 32, background: '#2d2240', shelves: [{ books: [{ kind: 'knick', name: 'Odd', hex: '#aa3300', rows: ['1111', '1111'] }] }] };
   const P = page(new Map([['yarnside.bookshelf.v1', JSON.stringify(saved)]]));
