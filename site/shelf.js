@@ -4,6 +4,7 @@
    (stitch 1 of each row); turn the finished panel a quarter turn clockwise to stand the books up.
    Each book is a band of rows: B rows in its genre color, A rows in the background, 1 sc background row
    between books. Books must start and end on a B row, so they are 5, 7 or 9 rows wide.
+   Knick-knacks (one-color saved pieces, turned sideways) sit between books the same way.
    This file never changes a shelf to make it work: it says what can't be crocheted and why. */
 (function (root) {
   'use strict';
@@ -31,6 +32,64 @@
   const needRows = (shelf, s) => { const books = (shelf && shelf.books) || []; return s.lead + books.reduce((t, b) => t + (whole(b.width) ? b.width : 0), 0) + Math.max(0, books.length - 1) * s.gap; };
   const tailOf = (shelf, s) => (s.length == null ? s.tail : s.length - needRows(shelf, s));
 
+  /* Knick-knacks: one-color pieces from My pieces, already turned sideways in Design. On a shelf a knick-knack is
+     { kind: 'knick', name, hex, rows } where rows run along the shelf (first = its left end) and character k of a row
+     is stitch k counted up from the top of the shelf's base ('1' = knick-knack color, '0' = background).
+     Like a book it sits between background rows and must start and end on a B row. */
+  const isKnick = b => !!b && b.kind === 'knick';
+  const label = (books, i) => { const b = books[i]; if (isKnick(b)) return `The knick-knack "${b.name || 'piece'}"`; let n = 0; for (let k = 0; k <= i; k++) if (!isKnick(books[k])) n++; return `Book ${n}`; };
+  const knickGridOK = k => Array.isArray(k.rows) && k.rows.length > 0 && k.rows.every(r => typeof r === 'string' && r.length === k.rows[0].length && r.length > 0 && /^[01]+$/.test(r));
+  /* the knick-knack on its own, between one background row on each side, through the site's stitch checker */
+  function soloCheck(k) {
+    const W = k.rows[0].length, F = [new Array(W).fill(0)];
+    k.rows.forEach(r => F.push([...r].map(ch => +ch).reverse()));
+    F.push(new Array(W).fill(0));
+    return Mosaic.check(F).bad;
+  }
+  /* why a knick-knack can't go on a shelf ('' = it can), not counting the room on a particular shelf */
+  function knickProblem(k) {
+    const what = `"${(k && k.name) || 'This piece'}"`;
+    if (!k || !knickGridOK(k)) return `${what} isn't a knick-knack the builder can read.`;
+    if (!isHex(k.hex)) return `${what} needs a color.`;
+    const n = k.rows.length;
+    if (!k.rows[0].includes('1') || !k.rows[n - 1].includes('1')) return `${what} has empty background rows at its ends.`;
+    if (n % 2 === 0) return `${what} is ${n} rows along the shelf. A knick-knack has to start and end on a B row, like a book, so it needs an odd number of rows.`;
+    const bad = soloCheck(k);
+    if (bad.length) return `${what} can't be crocheted sideways: ${bad.length} stitch${bad.length > 1 ? 'es' : ''} would need a dc that can't be worked. Open it in Design (turned sideways), tap Fix, and save it again.`;
+    return '';
+  }
+  /* A saved piece (from My pieces) as a knick-knack. Returns { ok: true, item } or { ok: false, msg }.
+     Nothing is changed to make a piece fit: it is used as saved, or refused with the reason. Empty background
+     around the picture is left off. */
+  function knickFromPiece(p) {
+    const name = (p && p.name) || 'This piece', what = `"${name}"`;
+    if (!p || !Array.isArray(p.rows) || !p.rows.length || p.rows.some(r => typeof r !== 'string' && !Array.isArray(r))) return { ok: false, msg: `${what} can't be read.` };
+    const P = p.rows.slice().reverse().map(r => [...r]);   // bottom-up, index 0 = row 1
+    const W = P[0].length;
+    if (!W || P.some(r => r.length !== W)) return { ok: false, msg: `${what} can't be read.` };
+    if (P.some(r => r.some(ch => ch === 'C' || ch === 'D'))) return { ok: false, msg: `${what} uses a carried color (C or D). Knick-knacks are one color for now.` };
+    if (Array.isArray(p.groups) && p.groups.length) return { ok: false, msg: `${what} has leaning stitches, which can't go on a shelf. Take them out in Design and save it again.` };
+    const ownY = r => (r % 2 ? 'A' : 'B');
+    const yarnRow = Array.isArray(p.yarn) ? p.yarn.findIndex((y, i) => y && y !== ownY(i + 1)) : -1;
+    if (yarnRow >= 0) return { ok: false, msg: `${what} has row ${yarnRow + 1} worked in the other yarn. Knick-knacks need the usual A and B rows; reset the yarn in Design and save it again.` };
+    const colored = P.map(r => r.includes('B'));
+    const a = colored.indexOf(true), b = colored.lastIndexOf(true);
+    if (a < 0) return { ok: false, msg: `${what} has no colored squares, only background.` };
+    if ((a + 1) % 2 || (b + 1) % 2) { const r = (a + 1) % 2 ? a + 1 : b + 1;
+      return { ok: false, msg: `${what}: its ${r === a + 1 ? 'first' : 'last'} colored row is row ${r}, an A row. On a shelf a knick-knack has to start and end on a B row (an even row), like a book.` }; }
+    const plan = p.plan || {}, Bs = Array.isArray(plan.B) && plan.B.length ? plan.B : [{ row: 2, hex: '#1a1a1a' }];
+    const bAt = r => { let h = Bs[0].hex; for (const e of Bs) if (e.row <= r) h = e.hex; return h; };
+    const hexes = new Set(); for (let r = a + 1; r <= b + 1; r++) hexes.add(String(bAt(r)).toLowerCase());
+    if (hexes.size > 1) return { ok: false, msg: `${what} changes color partway (${hexes.size} colors). Knick-knacks are one color for now.` };
+    let lo = W, hi = -1;   // chart columns with color; the chart's right edge is the bottom of the knick-knack
+    for (let i = a; i <= b; i++) P[i].forEach((ch, c) => { if (ch === 'B') { lo = Math.min(lo, c); hi = Math.max(hi, c); } });
+    const H = hi - lo + 1, rows = [];
+    for (let i = a; i <= b; i++) { let s = ''; for (let k = 0; k < H; k++) s += P[i][hi - k] === 'B' ? '1' : '0'; rows.push(s); }
+    const hex = [...hexes][0], item = { kind: 'knick', name, hex: isHex(hex) ? normHex(hex) : '#1a1a1a', rows, width: rows.length, height: H };
+    const why = knickProblem(item);
+    return why ? { ok: false, msg: why } : { ok: true, item };
+  }
+
   /* What can't be crocheted, in plain words. [] means the shelf can be built. */
   function problems(shelf) {
     const s = settings(shelf), out = [], books = (shelf && shelf.books) || [];
@@ -49,12 +108,19 @@
     }
     const room = whole(s.height) && whole(s.base) ? s.height - s.base : null;
     books.forEach((b, i) => {
-      const n = i + 1;
-      if (!WIDTHS.includes(b.width)) say(`Book ${n} is ${b.width} rows wide. Books can be 5, 7 or 9 rows wide, so each book starts and ends on a genre-color row.`, i);
-      if (!whole(b.height) || b.height < 1) say(`Book ${n} needs a height of 1 or more whole stitches.`, i);
-      else if (room != null && b.height > room) say(`Book ${n} is ${b.height} stitches tall, but the shelf only has room for ${room} (${s.height} tall, ${s.base} under the books).`, i);
+      const n = label(books, i);
+      if (isKnick(b)) {
+        const why = knickProblem(b);
+        if (why) return say(why, i);
+        if (b.width !== b.rows.length || b.height !== b.rows[0].length) return say(`${n} has the wrong size saved with it.`, i);
+        if (room != null && b.height > room) say(`${n} is ${b.height} stitches tall, but the shelf only has room for ${room} (${s.height} tall, ${s.base} under the books).`, i);
+        return;
+      }
+      if (!WIDTHS.includes(b.width)) say(`${n} is ${b.width} rows wide. Books can be 5, 7 or 9 rows wide, so each book starts and ends on a genre-color row.`, i);
+      if (!whole(b.height) || b.height < 1) say(`${n} needs a height of 1 or more whole stitches.`, i);
+      else if (room != null && b.height > room) say(`${n} is ${b.height} stitches tall, but the shelf only has room for ${room} (${s.height} tall, ${s.base} under the books).`, i);
       const hex = b.hex != null ? b.hex : genreHex(b.genre, shelf.genres);
-      if (!isHex(hex)) say(b.hex != null ? `Book ${n} has a color that isn't a color code.` : `Book ${n} needs a genre or a color.`, i);
+      if (!isHex(hex)) say(b.hex != null ? `${n} has a color that isn't a color code.` : `${n} needs a genre or a color.`, i);
     });
     return out;
   }
@@ -72,8 +138,9 @@
       if (i) for (let r = 0; r < s.gap; r++) F.push(bg());
       const from = F.length + 1, hex = normHex(b.hex != null ? b.hex : genreHex(b.genre, shelf.genres));
       // stitches s.base+1 .. s.base+height counted from the shelf bottom (the chart's right edge) are the book
-      for (let r = 0; r < b.width; r++) { const row = bg(); for (let k = 0; k < b.height; k++) row[W - 1 - s.base - k] = 1; F.push(row); }
-      placed.push({ book: i, from, to: F.length, hex, genre: b.genre || null, width: b.width, height: b.height });
+      if (isKnick(b)) b.rows.forEach(line => { const row = bg(); for (let k = 0; k < line.length; k++) if (line[k] === '1') row[W - 1 - s.base - k] = 1; F.push(row); });
+      else for (let r = 0; r < b.width; r++) { const row = bg(); for (let k = 0; k < b.height; k++) row[W - 1 - s.base - k] = 1; F.push(row); }
+      placed.push({ book: i, kind: isKnick(b) ? 'knick' : 'book', name: isKnick(b) ? b.name : null, from, to: F.length, hex, genre: b.genre || null, width: b.width, height: b.height });
     });
     for (let r = 0, t = tailOf(shelf, s); r < t; r++) F.push(bg());
     const H = F.length;
@@ -83,7 +150,11 @@
     if (!plan.B.length) plan.B.push({ row: 2, hex: normHex(s.background) });
     // Self-check with the site's own stitch checker. The rules above should make this impossible to fail.
     const { X, bad } = Mosaic.check(F), sim = Mosaic.simulate(X);
-    if (bad.length || JSON.stringify(sim) !== JSON.stringify(F)) return { ok: false, problems: [{ msg: `The stitch checker found ${bad.length || 1} spot${bad.length > 1 ? 's' : ''} that can't be crocheted. This is a builder mistake, not yours.` }] };
+    if (bad.length || JSON.stringify(sim) !== JSON.stringify(F)) {
+      const hit = placed.filter(p => p.kind === 'knick' && bad.some(([r]) => r >= p.from - 1 && r <= p.to + 1));
+      if (hit.length) return { ok: false, problems: hit.map(p => ({ book: p.book, msg: `${label(books, p.book)} can't be crocheted at this spot on the shelf.` })) };
+      return { ok: false, problems: [{ msg: `The stitch checker found ${bad.length || 1} spot${bad.length > 1 ? 's' : ''} that can't be crocheted. This is a builder mistake, not yours.` }] };
+    }
     const rows = F.slice().reverse().map(r => r.map(v => (v ? 'B' : 'A')).join(''));
     return { ok: true, problems: [], F, X, rows, plan, yarn: null, groups: [], books: placed, size: { rows: H, stitches: W } };
   }
@@ -94,6 +165,6 @@
     return { name: name || 'Shelf', kind: 'chart', rows: res.rows, plan: res.plan, yarn: null, groups: [] };
   }
 
-  root.MosaicShelf = { GENRES, WIDTHS, DEFAULTS, problems, build, toPiece, genreHex, needRows: shelf => needRows(shelf, settings(shelf)) };
+  root.MosaicShelf = { GENRES, WIDTHS, DEFAULTS, problems, build, toPiece, genreHex, isKnick, label, knickProblem, knickFromPiece, needRows: shelf => needRows(shelf, settings(shelf)) };
   if (typeof module !== 'undefined') module.exports = root.MosaicShelf;
 })(typeof window !== 'undefined' ? window : globalThis);

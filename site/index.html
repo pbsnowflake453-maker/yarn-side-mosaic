@@ -44,7 +44,7 @@
  <details class="sizeBox"><summary>Rows &amp; columns</summary>
   <div class="row"><span class="small lab">Top</span><button class="sec" data-rows="top,1">+ row</button><button class="sec" data-rows="top,-1">− row</button><span class="small lab">Bottom</span><button class="sec" data-rows="bottom,2">+ 2 rows</button><button class="sec" data-rows="bottom,-2">− 2 rows</button></div>
   <div class="row"><span class="small lab">Left</span><button class="sec" data-cols="left,1">+ col</button><button class="sec" data-cols="left,-1">− col</button><span class="small lab">Right</span><button class="sec" data-cols="right,1">+ col</button><button class="sec" data-cols="right,-1">− col</button></div>
-  <div class="row"><button class="sec" id="dCenter">Center</button><button class="sec" id="dTrim">Trim empty edges</button><button class="sec" id="dMirror">Mirror ↔</button></div>
+  <div class="row"><button class="sec" id="dCenter">Center</button><button class="sec" id="dTrim">Trim empty edges</button><button class="sec" id="dMirror">Mirror ↔</button><button class="sec" id="dTurn">Turn sideways ↺</button></div>
   <p class="small">Rows at the bottom come in pairs so row 1 stays an A row and the stitches above don't shift.</p></details>
  <details class="sizeBox" open><summary>Yarn colors</summary>
   <div class="row"><label class="small hexLab">A <input type="color" id="colA"></label><label class="small hexLab">B <input type="color" id="colB"></label><label class="small hexLab">C <input type="color" id="colC"></label><label class="small hexLab">D <input type="color" id="colD"></label></div>
@@ -94,14 +94,14 @@
 </div>
 <div id="bookshelfView" hidden>
 <section><h2>Bookshelf builder</h2>
- <p class="small">Build a shelf of the books you read. Each shelf is its own panel, crocheted on its side, so every book is a band of rows. The pictures show the shelves standing up: turn each finished panel a quarter turn clockwise. Every shelf is the same length; space the books don't use is background rows after the last book. Tap a book to change, move or remove it. Your bookshelf is saved on this device.</p>
+ <p class="small">Build a shelf of the books you read. Each shelf is its own panel, crocheted on its side, so every book is a band of rows. The pictures show the shelves standing up: turn each finished panel a quarter turn clockwise. Every shelf is the same length; space the books don't use is background rows after the last book. Tap a book or knick-knack to change, move or remove it. Your bookshelf is saved on this device.</p>
  <div class="row shelfSet"><span class="small lab">Shelf height</span><button class="sec" id="shShorter" title="Shorter">&minus;</button><input type="number" id="shH" min="2" max="200" inputmode="numeric"><button class="sec" id="shTaller" title="Taller">+</button><span class="small">stitches, every shelf</span></div>
  <div class="row shelfSet"><span class="small lab">Shelf length</span><button class="sec" id="shShorterL" title="Shorter">&minus;</button><input type="number" id="shL" min="3" max="999" step="2" inputmode="numeric"><button class="sec" id="shLonger" title="Longer">+</button><span class="small">rows, every shelf (odd numbers, 2 at a time)</span></div>
  <div class="row shelfSet"><label class="small hexLab">Background <input type="color" id="shBg"></label><button class="sec" id="shUndo" disabled>Undo</button></div>
  <p class="small" id="shSize"></p><p class="small note" id="shNote"></p>
  <div id="shelves"></div>
  
- <div class="row"><button class="sec" id="shAddShelf">Add shelf</button></div>
+ <div class="row"><button class="sec" id="shAddShelf">Add shelf</button><button class="sec" id="shRandom">Randomize</button><span class="small">fills the empty space on every shelf with random books</span></div>
  <details class="sizeBox"><summary>Genre colors</summary>
   <div class="row" id="shGenres"></div>
   <div class="row"><button class="sec" id="shResetGenres">Back to starting colors</button></div></details>

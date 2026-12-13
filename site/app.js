@@ -378,6 +378,23 @@
     resize(() => { rows('top', -m.top); rows('bottom', -b); cols('left', -m.left); cols('right', -m.right); return 0; }, 'Trimmed the empty edges' + (m.bottom % 2 ? ' (kept 1 empty row at the bottom, since bottom rows come off in pairs).' : '.')); };
   $('dMirror').onclick = () => { const d = st.d; push(); ['P', 'K', 'mine', 'auto'].forEach(L => d[L].forEach(r => r.reverse()));
     d.G = d.G.map(r => r.slice().reverse().map(v => ((v & 1) << 1) | ((v & 2) >> 1))); changed('Mirrored left to right.'); };
+  /* Turn sideways: a quarter turn to the left, so the bottom of the picture ends up on the right edge of the chart
+     (where the bottom of a bookshelf shelf is). Only the picture turns: the stitches are checked again as usual and
+     nothing is fixed until Fix is tapped. Rows worked in the other yarn and color changes partway up belong to rows,
+     so they can't turn; the design has to be without them first. Leaning stitches can't turn and come out. */
+  $('dTurn').onclick = () => { const d = st.d; if (!d) return;
+    const H = d.P.length, W = d.P[0].length, warn = t => { note('dNote', `<b class="warn">Can't turn it yet.</b> ${t}`); $('dNote').dataset.keep = 1; render(); };
+    const yr = (d.yarn || []).findIndex((y, i) => y && y !== (M.color(i + 1) ? 'B' : 'A'));
+    if (yr >= 0) return warn(`Row ${yr + 1} is worked in the other yarn, and that belongs to the row, so it can't turn with the picture. Tap that row and Reset in the Selected row panel first.`);
+    const striped = 'AB'.split('').filter(L => st.plan[L] && st.plan[L].length > 1).concat('CD'.split('').filter(L => !(d.linked && d.linked[L]) && st.plan[L] && st.plan[L].length > 1));
+    if (striped.length) return warn(`${striped.join(' and ')} change${striped.length > 1 ? '' : 's'} color partway up. Color changes belong to rows, so they can't turn with the picture. Take them out first.`);
+    push(); const leans = d.G.reduce((n, r) => n + r.filter(v => v).length, 0);
+    const turn = A => { const out = zeros(W, H); A.forEach((row, i) => row.forEach((v, c) => { out[c][H - 1 - i] = v; })); return out; };
+    ['P', 'K', 'mine', 'auto'].forEach(L => { d[L] = turn(d[L]); });
+    d.G = zeros(W, H); d.yarn = new Array(W).fill(null); st.selRow = null; st.sug = [];
+    changed(`Turned a quarter turn: the bottom of the picture is now on the right edge, where a shelf's bottom goes. It's ${W} rows by ${H} stitches.` +
+      (leans ? ` ${leans} leaning group${leans > 1 ? 's' : ''} came out, since leans can't turn.` : '') +
+      ' Red squares are spots that can\'t be crocheted this way; nothing is fixed until you tap Fix. Undo turns it back.'); };
 
   /* ---------- yarn colors ---------- */
   ['A', 'B'].forEach(L => { $('col' + L).oninput = () => { st.plan[L][0].hex = $('col' + L).value; render(); }; });

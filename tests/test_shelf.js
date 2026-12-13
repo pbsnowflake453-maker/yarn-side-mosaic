@@ -120,4 +120,25 @@ test('with one shelf length, the space the books leave is odd background rows; t
   assert.equal(S.build({ height: 32, background: '#000000', books: [], length: 61 }).size.rows, 61, 'an empty shelf is all background');
 });
 
+const kp = (rowsBottomUp, extra = {}) => Object.assign({ name: 'K', rows: rowsBottomUp.slice().reverse(), plan: { B: [{ row: 2, hex: '#aa3300' }] } }, extra);
+const CUPK = ['AAAAAA', 'ABBBBA', 'ABAABA', 'ABBBBA', 'AAAAAA'];
+test('a one-color saved piece becomes a knick-knack, as saved, with the empty edges left off', () => {
+  const r = S.knickFromPiece(kp(CUPK)); assert.equal(r.ok, true, r.msg);
+  assert.deepEqual(plain(r.item), { kind: 'knick', name: 'K', hex: '#aa3300', rows: ['1111', '1001', '1111'], width: 3, height: 4 });
+  const b = S.build({ height: 12, length: 21, background: '#000000', books: [{ genre: 'Horror', width: 5, height: 8 }, r.item, { genre: 'Mystery', width: 7, height: 10 }] });
+  assert.equal(b.ok, true, JSON.stringify(b.problems)); assert.deepEqual(M.check(b.F).bad, []);
+  assert.deepEqual(b.books.map(x => [x.kind, x.from, x.to]), [['book', 2, 6], ['knick', 8, 10], ['book', 12, 18]]);
+});
+test('pieces that can\'t be knick-knacks are refused with the reason, and nothing is changed', () => {
+  const why = (rows, extra) => S.knickFromPiece(kp(rows, extra)).msg || '';
+  assert.match(why(['AAAA', 'ABCA', 'AAAA']), /carried color/);
+  assert.match(why(CUPK, { groups: [[1, 1, 1]] }), /leaning stitches/);
+  assert.match(why(CUPK, { yarn: ['B'] }), /row 1 worked in the other yarn/);
+  assert.match(why(CUPK, { plan: { B: [{ row: 2, hex: '#aa3300' }, { row: 4, hex: '#00ff00' }] } }), /changes color partway \(2 colors\)/);
+  assert.match(why(['ABBA', 'ABBA', 'AAAA']), /first colored row is row 1, an A row/);
+  assert.match(why(['AAAA', 'ABBA', 'ABBA']), /last colored row is row 3, an A row/);
+  assert.match(why(['AAAA', 'ABBA', 'BAAB', 'ABBA', 'AAAA']), /can't be crocheted sideways/);
+  assert.match(why(['AAAA', 'AAAA']), /no colored squares/);
+  const p = kp(CUPK), copy = JSON.stringify(p); S.knickFromPiece(p); assert.equal(JSON.stringify(p), copy, 'the saved piece is untouched');
+});
 console.log(`${checks} shelf checks passed`);

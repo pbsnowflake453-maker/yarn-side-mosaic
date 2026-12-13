@@ -1,7 +1,8 @@
 /* Bookshelf Builder, part 2: the Bookshelf tab. Needs engine.js and shelf.js (MosaicShelf) loaded first.
    Add, move, color and remove books on up to 6 shelves, with a live picture of each shelf standing up.
+   Knick-knacks come from My pieces (one color, turned sideways in Design first) and sit between books.
    Every shelf goes through shelf.js. The tab refuses a change that can't be crocheted and says why;
-   it never changes a book or a shelf on its own. The bookshelf is saved in this browser only. */
+   it never changes a book, a knick-knack or a shelf on its own. The bookshelf is saved in this browser only. */
 (function (root) {
   'use strict';
   const S = root.MosaicShelf;
@@ -13,6 +14,8 @@
   const inches = n => { const v = Math.round(n * 4 / 15 * 2) / 2; return (v % 1 ? `${Math.floor(v) || ''}½` : String(v)) + '"'; };
 
   const okLength = v => Number.isInteger(v) && v >= 3 && v % 2 === 1;
+  /* a knick-knack as the tab keeps it: a copy of the grid, so changing or deleting the saved piece later leaves the shelf alone */
+  const knick = b => ({ kind: 'knick', name: String(b.name || 'Knick-knack'), hex: String(b.hex || ''), rows: b.rows.slice(), width: b.rows.length, height: b.rows[0].length });
   const fresh = () => ({ height: S.DEFAULTS.height, length: START_LENGTH, background: START_BG, genres: clone(S.GENRES), shelves: [{ books: [] }, { books: [] }] });
   /* only keep what looks like a bookshelf; anything else starts fresh */
   function loadSaved() {
@@ -21,11 +24,12 @@
       if (!v || !Array.isArray(v.shelves) || !v.shelves.length || !Number.isInteger(v.height) || !isHex(v.background)) return fresh();
       const genres = Array.isArray(v.genres) && v.genres.length === S.GENRES.length && v.genres.every(g => g && typeof g.name === 'string' && isHex(g.hex)) ? v.genres : clone(S.GENRES);
       const shelves = v.shelves.slice(0, MAX_SHELVES).map(s => ({ books: (Array.isArray(s && s.books) ? s.books : []).filter(b => b && typeof b === 'object')
-        .map(b => ({ genre: String(b.genre || ''), width: b.width, height: b.height })) }));
+        .filter(b => !S.isKnick(b) || (Array.isArray(b.rows) && b.rows.length && b.rows.every(r => typeof r === 'string')))
+        .map(b => (S.isKnick(b) ? knick(b) : { genre: String(b.genre || ''), width: b.width, height: b.height })) }));
       return { height: v.height, length: okLength(v.length) ? v.length : START_LENGTH, background: v.background, genres, shelves };
     } catch (e) { return fresh(); }
   }
-  const st = Object.assign(loadSaved(), { sel: null, hist: [], msg: '' });
+  const st = Object.assign(loadSaved(), { sel: null, pick: null, hist: [], msg: '' });
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ height: st.height, length: st.length, background: st.background, genres: st.genres, shelves: st.shelves })); } catch (e) { /* storage full or blocked: keep working */ } };
   /* every change goes through here: undo point, save, redraw */
   function change(fn, msg) {
@@ -41,8 +45,9 @@
 
   /* ---------- the shelf as shelf.js sees it ---------- */
   const room = () => st.height - S.DEFAULTS.base;
-  const shelfFor = i => ({ height: st.height, length: st.length, background: st.background, genres: st.genres, books: st.shelves[i].books.map(b => ({ genre: b.genre, width: b.width, height: b.height })) });
-  const hexOf = b => S.genreHex(b.genre, st.genres) || '#999999';
+  const shelfFor = i => ({ height: st.height, length: st.length, background: st.background, genres: st.genres, books: st.shelves[i].books.map(b => (S.isKnick(b) ? knick(b) : { genre: b.genre, width: b.width, height: b.height })) });
+  const hexOf = b => (S.isKnick(b) ? b.hex : S.genreHex(b.genre, st.genres)) || '#999999';
+  const nameOf = (s, k) => S.label(st.shelves[s].books, k);
   /* where each book sits along the shelf (0-based rows, end not included); matches shelf.js build() */
   function layout(i) {
     const d = S.DEFAULTS, books = st.shelves[i].books, out = []; let x = d.lead;
@@ -58,16 +63,18 @@
   const book = () => (st.sel ? st.shelves[st.sel.s].books[st.sel.b] : null);
   function addBook(s) {
     if (room() < 1) return refuse('The shelf is too short for books. Make it taller first.');
-    const list = st.shelves[s].books, after = st.sel && st.sel.s === s ? st.sel.b : list.length - 1, prev = list[after];
+    const list = st.shelves[s].books, after = st.sel && st.sel.s === s ? st.sel.b : list.length - 1;
+    const prev = list.slice(0, after + 1).reverse().find(b => !S.isKnick(b));   // the book before it (knick-knacks don't count)
     const gi = prev ? (st.genres.findIndex(g => g.name === prev.genre) + 1) % st.genres.length : list.length % st.genres.length;
     const gap = list.length ? S.DEFAULTS.gap : 0, want = prev ? prev.width : FIRST_WIDTH;
     const width = [want, ...S.WIDTHS.slice().reverse()].find(w => w <= want && gap + w <= free(s));   // the widest that still fits, never wider than asked
     if (!width) return refuse(full(s, `${gap + S.WIDTHS[0]} rows for even the narrowest book`));
     const nb = { genre: st.genres[gi].name, width, height: prev ? prev.height : Math.max(1, Math.round(room() * 0.8)) };
-    change(() => { list.splice(after + 1, 0, nb); st.sel = { s, b: after + 1 }; }, `Added book ${after + 2} to shelf ${s + 1}.`);
+    change(() => { list.splice(after + 1, 0, nb); st.sel = { s, b: after + 1 }; st.pick = null; }, `Added ${nameOf(s, after + 1).toLowerCase()} to shelf ${s + 1}.`);
   }
   function setBook(key, value) {
     const b = book(); if (!b || b[key] === value) return;
+    if (S.isKnick(b)) { if (key !== 'hex' || !isHex(value)) return; return change(() => { b.hex = value.toLowerCase(); }); }
     if (key === 'width' && !S.WIDTHS.includes(value)) return refuse('Books can be 5, 7 or 9 rows wide.');
     if (key === 'width' && value > b.width && value - b.width > free(st.sel.s)) return refuse(full(st.sel.s, `${value - b.width} more rows to make this book ${value} wide`));
     if (key === 'height') {
@@ -84,17 +91,56 @@
   function moveShelf(dir) {
     const { s, b } = st.sel, to = s + dir; if (to < 0 || to >= st.shelves.length) return;
     const bk = st.shelves[s].books[b], rows = (st.shelves[to].books.length ? S.DEFAULTS.gap : 0) + bk.width;
-    if (rows > free(to)) return refuse(full(to, `${rows} rows for this book`));
+    if (rows > free(to)) return refuse(full(to, `${rows} rows for this ${S.isKnick(bk) ? 'knick-knack' : 'book'}`));
     change(() => { const [bk] = st.shelves[s].books.splice(b, 1); st.shelves[to].books.push(bk); st.sel = { s: to, b: st.shelves[to].books.length - 1 }; },
       `Moved it to the end of shelf ${to + 1}.`);
   }
-  function removeBook() { const { s, b } = st.sel; change(() => { st.shelves[s].books.splice(b, 1); st.sel = null; }, 'Book removed. Tap Undo to bring it back.'); }
+  function removeBook() { const { s, b } = st.sel, k = S.isKnick(st.shelves[s].books[b]); change(() => { st.shelves[s].books.splice(b, 1); st.sel = null; }, `${k ? 'Knick-knack' : 'Book'} removed. Tap Undo to bring it back.`); }
+
+  /* Randomize: random books fill the empty space at the end of every shelf. Books and knick-knacks already on the
+     shelves stay exactly as they are. Each new book gets a random genre, a width that fits (5, 7 or 9 rows) and a
+     height from about 3/5 of the room up to the full room. One Undo takes them all back off. */
+  function randomize(rng) {
+    const rand = rng || Math.random, pick = a => a[Math.floor(rand() * a.length) % a.length];
+    if (room() < 1) return refuse('The shelf is too short for books. Make it taller first.');
+    const lo = Math.max(1, Math.round(room() * 0.6)), plan = st.shelves.map(() => []);
+    st.shelves.forEach((sh, i) => {
+      let left = free(i), n = sh.books.length;
+      for (;;) { const gap = n ? S.DEFAULTS.gap : 0, fits = S.WIDTHS.filter(w => gap + w <= left); if (!fits.length) break;
+        const w = pick(fits); plan[i].push({ genre: pick(st.genres).name, width: w, height: lo + Math.floor(rand() * (room() - lo + 1)) }); left -= gap + w; n++; }
+    });
+    const added = plan.reduce((t, p) => t + p.length, 0);
+    if (!added) return refuse('Every shelf is full, so there is no empty space for more books. Make the shelves longer first.');
+    change(() => { plan.forEach((p, i) => st.shelves[i].books.push(...p)); st.sel = null; st.pick = null; },
+      `Added ${added} random book${added === 1 ? '' : 's'} in the empty space. Tap Undo to take ${added === 1 ? 'it' : 'them all'} back off.`);
+  }
+
+  /* ---------- knick-knacks from My pieces ---------- */
+  const PIECES = 'yarnside.pieces.v1';
+  function savedPieces() {
+    const lib = root.MosaicCombine && root.MosaicCombine._st && root.MosaicCombine._st.lib;
+    if (Array.isArray(lib)) return lib;
+    try { const v = JSON.parse(localStorage.getItem(PIECES)); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+  }
+  /* why piece p can't go on shelf s right now ('' = it can), and the knick-knack it would make */
+  function tryPiece(p, s) {
+    const res = S.knickFromPiece(p); if (!res.ok) return { msg: res.msg };
+    const k = res.item, gap = st.shelves[s].books.length ? S.DEFAULTS.gap : 0;
+    if (k.height > room()) return { item: k, msg: `"${k.name}" is ${k.height} stitches tall, and the shelves have room for ${room()}. Make the shelves taller first.` };
+    if (gap + k.width > free(s)) return { item: k, msg: full(s, `${gap + k.width} rows for "${k.name}"`) };
+    return { item: k, msg: '' };
+  }
+  function addKnick(s, p) {
+    const t = tryPiece(p, s); if (t.msg) return refuse(t.msg);
+    const list = st.shelves[s].books, after = st.sel && st.sel.s === s ? st.sel.b : list.length - 1;
+    change(() => { list.splice(after + 1, 0, t.item); st.sel = { s, b: after + 1 }; st.pick = null; }, `Added the knick-knack "${t.item.name}" to shelf ${s + 1}.`);
+  }
   function setHeight(v) {
     if (v === st.height) return;
     if (!Number.isInteger(v) || v < 2) return refuse('The shelf height must be a whole number of stitches, 2 or more.');
     const r = v - S.DEFAULTS.base; let tall = null;
     st.shelves.forEach((sh, s) => sh.books.forEach((b, k) => { if (b.height > r && (!tall || b.height > tall.h)) tall = { s, k, h: b.height }; }));
-    if (tall) return refuse(`Book ${tall.k + 1} on shelf ${tall.s + 1} is ${tall.h} stitches tall, so the shelf needs to be at least ${tall.h + S.DEFAULTS.base}. Make that book shorter first.`);
+    if (tall) return refuse(`${nameOf(tall.s, tall.k)} on shelf ${tall.s + 1} is ${tall.h} stitches tall, so the shelf needs to be at least ${tall.h + S.DEFAULTS.base}. ${S.isKnick(st.shelves[tall.s].books[tall.k]) ? 'Take it off that shelf first.' : 'Make that book shorter first.'}`);
     change(() => { st.height = v; });
   }
 
@@ -124,7 +170,9 @@
       res.F.forEach((row, r) => { const hx = (res.books.find(b => r + 1 >= b.from && r + 1 <= b.to) || {}).hex;
         for (let k = 0; k < H; k++) if (row[H - 1 - k]) { g.fillStyle = hx; g.fillRect(Math.floor(r * sx), Math.floor((H - 1 - k) * sy), Math.ceil(sx), Math.ceil(sy)); } });
     } else st.shelves[i].books.forEach((b, k) => { const p = L.books[k], top = Math.max(0, H - base - b.height);
-      g.fillStyle = hexOf(b); g.fillRect(p.x0 * sx, top * sy, b.width * sx, (H - base - top) * sy); });
+      g.fillStyle = hexOf(b);
+      if (S.isKnick(b)) b.rows.forEach((line, r) => { for (let q = 0; q < line.length; q++) if (line[q] === '1' && H - base - 1 - q >= 0) g.fillRect(Math.floor((p.x0 + r) * sx), Math.floor((H - base - 1 - q) * sy), Math.ceil(sx), Math.ceil(sy)); });
+      else g.fillRect(p.x0 * sx, top * sy, b.width * sx, (H - base - top) * sy); });
     const box = (k, color, w) => { const p = L.books[k], b = st.shelves[i].books[k], top = Math.max(0, H - base - b.height);
       g.lineWidth = w * dpr; g.strokeStyle = color; g.strokeRect(p.x0 * sx + g.lineWidth / 2, top * sy + g.lineWidth / 2, b.width * sx - g.lineWidth, (H - base - top) * sy - g.lineWidth); };
     problemBooks.forEach(k => box(k, '#e0001b', 2));
@@ -144,9 +192,53 @@
   const btn = (text, cls, fn, title) => { const b = el('button', cls || 'sec', text); b.type = 'button'; b.onclick = fn; if (title) b.title = title; return b; };
   const dot = hex => { const d = el('i', 'dot'); d.style.background = hex; return d; };
 
-  function bookPanel() {
+  /* a small picture of a knick-knack standing on the shelf */
+  function knickPic(k, cell) {
+    const cv = el('canvas'), dpr = Math.min(3, root.devicePixelRatio || 1), W = k.width + 2, H = k.height + 2;
+    cv.width = Math.round(W * cell * dpr); cv.height = Math.round(H * cell * dpr); cv.style.width = W * cell + 'px'; cv.style.height = H * cell + 'px';
+    const g = cv.getContext('2d'), c = cell * dpr; g.fillStyle = st.background; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = k.hex;
+    k.rows.forEach((line, r) => { for (let q = 0; q < line.length; q++) if (line[q] === '1') g.fillRect(Math.floor((r + 1) * c), Math.floor((H - 2 - q) * c), Math.ceil(c), Math.ceil(c)); });
+    cv.setAttribute('aria-label', `Picture of ${k.name} standing on the shelf`); return cv;
+  }
+  function pickPanel(s) {
+    const box = el('div', 'bookBox pickBox'); box.id = 'pickBox';
+    const head = el('div', 'row'); head.append(el('b', '', `Add a knick-knack to shelf ${s + 1}`), btn('Close', 'sec', () => { st.pick = null; st.msg = ''; render(); }));
+    box.append(head, el('p', 'small', 'Knick-knacks come from My pieces and go on the shelf exactly as saved. They are one color for now. To make one, open a piece in Design, tap Turn sideways (under Rows & columns), tap Fix if there are red squares, then Save design as piece. The pictures show how each piece would stand on the shelf.'));
+    const lib = savedPieces();
+    if (!lib.length) box.append(el('p', 'small warn', 'No saved pieces yet.'));
+    lib.forEach(p => {
+      const t = tryPiece(p, s), item = el('div', 'pickItem'); item.dataset.piece = p.id || p.name;
+      const top = el('div', 'row'); top.append(el('b', '', p.name || 'Piece'));
+      if (t.item) { const sz = el('span', 'small', `${t.item.width} rows × ${t.item.height} stitches`); top.append(sz); }
+      if (!t.msg) { const add = btn('Add', '', () => addKnick(s, p)); add.className = 'addKnickOk'; top.append(add); }
+      item.append(top);
+      if (t.item) { const pic = el('div', 'knickPic'); pic.append(knickPic(t.item, Math.max(2, Math.min(6, Math.floor(150 / Math.max(t.item.width + 2, t.item.height + 2)))))); item.append(pic); }
+      if (t.msg) item.append(el('p', 'small warn', t.msg));
+      box.append(item);
+    });
+    return box;
+  }
+  function knickPanel() {
     const { s, b } = st.sel, bk = book(), list = st.shelves[s].books, box = el('div', 'bookBox'); box.id = 'bookBox';
-    const head = el('div', 'row'); head.append(el('b', '', `Book ${b + 1} on shelf ${s + 1}`), btn('Done', 'sec', () => { st.sel = null; st.msg = ''; render(); }));
+    const head = el('div', 'row'); head.append(el('b', '', `Knick-knack "${bk.name}" on shelf ${s + 1}`), btn('Done', 'sec', () => { st.sel = null; st.msg = ''; render(); }));
+    const info = el('p', 'small', `${bk.width} rows × ${bk.height} stitches. It's a copy of the saved piece, so changing the piece later won't change the shelf.`);
+    const cRow = el('div', 'row'), lab = el('label', 'small hexLab'), inp = el('input'); inp.type = 'color'; inp.value = bk.hex; inp.id = 'kkColor';
+    inp.onchange = () => setBook('hex', inp.value); lab.append(document.createTextNode('Color '), inp); cRow.append(lab);
+    const mRow = el('div', 'row'); mRow.append(el('span', 'small lab', 'Move'));
+    const l = btn('←', 'sec', () => moveBook(-1), 'Move left'), r = btn('→', 'sec', () => moveBook(1), 'Move right');
+    const u = btn('↑ shelf', 'sec', () => moveShelf(-1), 'Move to the shelf above'), d = btn('↓ shelf', 'sec', () => moveShelf(1), 'Move to the shelf below');
+    l.id = 'bkLeft'; r.id = 'bkRight'; u.id = 'bkUp'; d.id = 'bkDown';
+    l.disabled = b === 0; r.disabled = b === list.length - 1; u.disabled = s === 0; d.disabled = s === st.shelves.length - 1;
+    mRow.append(l, r, u, d);
+    const xRow = el('div', 'row'); const rm = btn('Remove knick-knack', 'sec', removeBook); rm.id = 'bkRemove'; xRow.append(rm);
+    box.append(head, info, cRow, mRow, xRow);
+    return box;
+  }
+
+  function bookPanel() {
+    if (S.isKnick(book())) return knickPanel();
+    const { s, b } = st.sel, bk = book(), list = st.shelves[s].books, box = el('div', 'bookBox'); box.id = 'bookBox';
+    const head = el('div', 'row'); head.append(el('b', '', `${nameOf(s, b)} on shelf ${s + 1}`), btn('Done', 'sec', () => { st.sel = null; st.msg = ''; render(); }));
     const gRow = el('div', 'row genreRow'); gRow.append(el('span', 'small lab', 'Genre'));
     st.genres.forEach(g => { const x = btn(g.name, 'sec gbtn' + (g.name === bk.genre ? ' on' : ''), () => setBook('genre', g.name)); x.prepend(dot(g.hex)); x.dataset.genre = g.name; gRow.append(x); });
     const wRow = el('div', 'row'); wRow.append(el('span', 'small lab', 'Width'));
@@ -177,19 +269,21 @@
     wrap.textContent = '';
     st.shelves.forEach((sh, i) => {
       const L = layout(i), probs = S.problems(shelfFor(i)), card = el('div', 'shelfCard'); card.dataset.shelf = i;
-      const n = sh.books.length;
-      card.append(el('div', 'small shelfInfo', `Shelf ${i + 1} · ${n} book${n === 1 ? '' : 's'} · ${Math.max(0, free(i))} row${free(i) === 1 ? '' : 's'} free`));
+      const n = sh.books.length, nk = sh.books.filter(S.isKnick).length, nb = n - nk;
+      card.append(el('div', 'small shelfInfo', `Shelf ${i + 1} · ${nb} book${nb === 1 ? '' : 's'}${nk ? ` · ${nk} knick-knack${nk === 1 ? '' : 's'}` : ''} · ${Math.max(0, free(i))} row${free(i) === 1 ? '' : 's'} free`));
       const pic = el('div', 'shelfPic'), cv = el('canvas'); cv.setAttribute('aria-label', `Picture of shelf ${i + 1}`);
       drawShelf(cv, i, cell, [...new Set(probs.filter(p => p.book != null).map(p => p.book))]);
-      cv.onclick = e => { const k = bookAt(cv, i, e.clientX); if (k < 0) return; st.sel = { s: i, b: k }; st.msg = ''; render(); };
+      cv.onclick = e => { const k = bookAt(cv, i, e.clientX); if (k < 0) return; st.sel = { s: i, b: k }; st.pick = null; st.msg = ''; render(); };
       pic.append(cv); card.append(pic);
       if (!n) card.append(el('p', 'small', 'No books yet. Tap Add book.'));
       probs.forEach(p => card.append(el('p', 'small warn', p.msg)));
       const row = el('div', 'row'); const add = btn('Add book', '', () => addBook(i)); add.className = 'addBook';
-      row.append(add);
-      if (st.shelves.length > 1) row.append(btn('Remove shelf', 'sec', () => change(() => { st.shelves.splice(i, 1); st.sel = null; }, `Shelf ${i + 1} removed. Tap Undo to bring it back.`)));
+      const addK = btn('Add knick-knack', 'sec addKnick', () => { st.pick = st.pick === i ? null : i; st.msg = ''; render(); });
+      row.append(add, addK);
+      if (st.shelves.length > 1) row.append(btn('Remove shelf', 'sec', () => change(() => { st.shelves.splice(i, 1); st.sel = null; st.pick = null; }, `Shelf ${i + 1} removed. Tap Undo to bring it back.`)));
       card.append(row);
-      if (st.sel && st.sel.s === i && book()) card.append(bookPanel());
+      if (st.pick === i) card.append(pickPanel(i));
+      else if (st.sel && st.sel.s === i && book()) card.append(bookPanel());
       wrap.append(card);
     });
     $('shAddShelf').disabled = st.shelves.length >= MAX_SHELVES;
@@ -209,11 +303,12 @@
     $('shShorterL').onclick = () => setLength(st.length - 2);
     $('shL').onchange = () => setLength(Number($('shL').value));
     $('shBg').onchange = () => { const v = $('shBg').value.toLowerCase(); if (isHex(v) && v !== st.background) change(() => { st.background = v; }); };
+    $('shRandom').onclick = () => randomize();
     $('shAddShelf').onclick = () => { if (st.shelves.length >= MAX_SHELVES) return refuse(`A bookshelf can have up to ${MAX_SHELVES} shelves.`); change(() => { st.shelves.push({ books: [] }); st.sel = null; }, `Added shelf ${st.shelves.length + 1}.`); };
     $('shResetGenres').onclick = () => { if (JSON.stringify(st.genres) !== JSON.stringify(S.GENRES)) change(() => { st.genres = clone(S.GENRES); }, 'Genre colors are back to the starting colors.'); };
     let t = null; root.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { if (!$('bookshelfView').hidden) render(); }, 150); });
   }
 
-  root.MosaicBookshelf = { show: render, state: st, layout, shelfFor, free };
+  root.MosaicBookshelf = { show: render, state: st, layout, shelfFor, free, randomize };
   if (typeof document !== 'undefined') init();
 })(typeof window !== 'undefined' ? window : globalThis);

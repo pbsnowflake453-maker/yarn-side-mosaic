@@ -160,4 +160,91 @@ test('a damaged save starts a fresh bookshelf instead of breaking the tab', () =
   assert.match(P.ids.get('shelves').textContent, /Book 1 is 6 rows wide/); assert.equal(P.st().shelves[0].books[0].width, 6);
 });
 
+/* ---------- knick-knacks from My pieces (batch 3) ---------- */
+// pieces as Design saves them: rows top first. These are already turned sideways (the chart's right edge is the shelf bottom).
+const pieceOf = (name, bottomUp, extra = {}) => Object.assign({ id: name, name, kind: 'chart', rows: bottomUp.slice().reverse(), groups: [], yarn: [],
+  plan: { A: [{ row: 1, hex: '#ffffff' }], B: [{ row: 2, hex: '#aa3300' }], C: [{ row: 1, hex: '#c8102e' }], D: [{ row: 1, hex: '#2e8b57' }] } }, extra);
+const CUP = pieceOf('Cup', ['AAAAAA', 'ABBBBA', 'ABAABA', 'ABBBBA', 'AAAAAA']);
+const LIB = [CUP,
+  pieceOf('Two color', ['AAAAAA', 'ABBBBA', 'ABCCBA', 'ABBBBA', 'AAAAAA']),
+  pieceOf('Wobbly', ['AAAA', 'ABBA', 'BAAB', 'ABBA', 'AAAA']),
+  pieceOf('Tall', ['A'.repeat(40), 'A' + 'B'.repeat(38) + 'A', 'A' + 'B'.repeat(38) + 'A', 'A' + 'B'.repeat(38) + 'A', 'A'.repeat(40)])];
+const withPieces = () => page(new Map([['yarnside.pieces.v1', JSON.stringify(LIB)]]));
+const tapAddKnick = (P, i) => (function f(e) { if (/addKnick\b/.test(e.className)) return e; for (const c of e.children || []) { const r = f(c); if (r) return r; } })(P.ids.get('shelves').children[i]).onclick({});
+
+test('the knick-knack list shows each saved piece, and why a piece can\'t be used', () => {
+  const P = withPieces(); tapAddKnick(P, 0);
+  const box = P.byId('pickBox'); assert.ok(box, 'list is open');
+  const t = box.textContent;
+  assert.match(t, /Cup/); assert.match(t, /3 rows × 4 stitches/);
+  assert.match(t, /"Two color" uses a carried color \(C or D\)\. Knick-knacks are one color for now/);
+  assert.match(t, /"Wobbly" can't be crocheted sideways/);
+  assert.match(t, /"Tall" is 38 stitches tall, and the shelves have room for 31/);
+  const adds = []; (function f(e) { if (e.className === 'addKnickOk') adds.push(e); (e.children || []).forEach(f); })(box);
+  assert.equal(adds.length, 1, 'only the cup can be added');
+});
+
+test('a knick-knack goes on the shelf as saved, stands on the shelf bottom and passes the stitch checker', () => {
+  const P = withPieces(); P.addTo = i => (function f(e) { if (e.className === 'addBook') return e; for (const c of e.children || []) { const r = f(c); if (r) return r; } })(P.ids.get('shelves').children[i]).onclick({});
+  P.addTo(0); P.addTo(0); P.tap(e => e.id === 'bkLeft');   // select book 1, so the knick-knack goes after it
+  tapAddKnick(P, 0); P.tap(e => e.className === 'addKnickOk');
+  const books = P.st().shelves[0].books;
+  assert.equal(books.length, 3); assert.equal(books[1].kind, 'knick'); assert.equal(books[1].name, 'Cup'); assert.deepEqual(P.st().sel, { s: 0, b: 1 });
+  assert.deepEqual(books[1].rows, ['1111', '1001', '1111']);
+  assert.match(P.note(), /Added the knick-knack "Cup" to shelf 1/);
+  const r = P.ctx.MosaicShelf.build(P.B.shelfFor(0)); assert.equal(r.ok, true, JSON.stringify(r.problems));
+  assert.equal(P.ctx.Mosaic.check(r.F).bad.length, 0);
+  const k = r.books[1]; assert.equal(k.kind, 'knick'); assert.equal(k.from % 2, 0); assert.equal(k.to % 2, 0); assert.equal(k.hex, '#aa3300');
+  assert.equal(r.F[k.from - 1][31], 0, 'one background stitch under it'); assert.equal(r.F[k.from - 1][30], 1, 'it stands on the base');
+  assert.equal(r.F[k.from][30], 1); assert.equal(r.F[k.from][29], 0, 'the hollow of the cup is background');
+  assert.match(P.ids.get('shelves').children[0].textContent, /2 books · 1 knick-knack/);
+  assert.match(P.byId('bookBox').textContent, /Knick-knack "Cup" on shelf 1/);
+  // books after it still count as books
+  P.tap(e => e.id === 'bkRight'); assert.match(P.byId('bookBox').textContent, /Knick-knack "Cup"/);
+});
+
+test('a knick-knack can be recolored, moved and removed, and is saved with the bookshelf', () => {
+  const P = withPieces(); tapAddKnick(P, 0); P.tap(e => e.className === 'addKnickOk');
+  const c = P.byId('kkColor'); c.value = '#00ff00'; c.onchange();
+  assert.equal(P.ctx.MosaicShelf.build(P.B.shelfFor(0)).books[0].hex, '#00ff00');
+  P.tap(e => e.id === 'bkDown'); assert.equal(P.st().shelves[1].books[0].kind, 'knick');
+  const Q = page(P.storage); assert.deepEqual(Q.st().shelves, P.st().shelves, 'comes back after a reload');
+  P.tap(e => e.id === 'bkRemove'); assert.equal(P.st().shelves[1].books.length, 0); assert.match(P.note(), /Knick-knack removed/);
+  P.ids.get('shUndo').onclick(); assert.equal(P.st().shelves[1].books.length, 1);
+});
+
+test('a knick-knack is refused when the shelf is full or too short for it, and nothing changes', () => {
+  const P = withPieces(); const Lb = P.ids.get('shL'); Lb.value = '3'; Lb.onchange(); assert.equal(P.B.state.length, 3);
+  tapAddKnick(P, 0); assert.match(P.byId('pickBox').textContent, /Shelf 1 has 1 row free, and that needs 3 rows for "Cup"/);
+  assert.equal(P.st().shelves[0].books.length, 0);
+  const H = P.ids.get('shH'); H.value = '33'; H.onchange(); Lb.value = '121'; Lb.onchange();
+  tapAddKnick(P, 0); tapAddKnick(P, 0); P.tap(e => e.className === 'addKnickOk');
+  H.value = '4'; H.onchange(); assert.match(P.note(), /The knick-knack "Cup" on shelf 1 is 4 stitches tall, so the shelf needs to be at least 5\. Take it off that shelf first/);
+  assert.equal(P.st().height, 33);
+});
+
+test('a saved knick-knack that was changed by hand is shown as a problem, not fixed', () => {
+  const saved = { height: 32, background: '#2d2240', shelves: [{ books: [{ kind: 'knick', name: 'Odd', hex: '#aa3300', rows: ['1111', '1111'] }] }] };
+  const P = page(new Map([['yarnside.bookshelf.v1', JSON.stringify(saved)]]));
+  assert.match(P.ids.get('shelves').textContent, /"Odd" is 2 rows along the shelf/); assert.deepEqual(P.st().shelves[0].books[0].rows, ['1111', '1111']);
+});
+
+test('Randomize fills the empty space on every shelf with random books, keeps what was there, and undoes in one tap', () => {
+  const P = withPieces(); tapAddKnick(P, 0); P.tap(e => e.className === 'addKnickOk');
+  const before = P.st().shelves[0].books[0];
+  let seed = 7; const rng = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  P.B.randomize(rng); const s = P.st();
+  assert.deepEqual(s.shelves[0].books[0], before, 'the knick-knack is untouched');
+  assert.ok(s.shelves[0].books.length > 5 && s.shelves[1].books.length > 5);
+  for (let i = 0; i < 2; i++) {
+    assert.ok(P.B.free(i) < 6, 'no room left for even the narrowest book');
+    s.shelves[i].books.filter(b => !b.kind).forEach(b => { assert.ok([5, 7, 9].includes(b.width)); assert.ok(b.height >= 19 && b.height <= 31); });
+    const r = P.ctx.MosaicShelf.build(P.B.shelfFor(i)); assert.equal(r.ok, true, JSON.stringify(r.problems)); assert.equal(P.ctx.Mosaic.check(r.F).bad.length, 0);
+  }
+  assert.match(P.note(), /random books in the empty space/);
+  P.ids.get('shUndo').onclick(); assert.equal(P.st().shelves[0].books.length, 1); assert.equal(P.st().shelves[1].books.length, 0);
+  const Lb = P.ids.get('shL'); Lb.value = '5'; Lb.onchange(); P.ids.get('shRandom').onclick(); P.ids.get('shRandom').onclick();
+  assert.match(P.note(), /Every shelf is full/);
+});
+
 console.log(`\n${checks} bookshelf tab checks passed`);

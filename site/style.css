@@ -78,3 +78,5 @@ button.sec.on{background:#125765;color:#fff}canvas.painting{touch-action:none;cu
 .bookBox button:disabled{opacity:.35}.bookBox .dot{width:12px;height:12px;border-radius:50%;border:1px solid #0004;display:inline-block}
 .bookBox input[type=number]{width:62px;font-size:16px}.genreRow .gbtn{padding:7px 9px;font-size:.82rem}
 #shH,#shL{font-size:16px}#shL{width:76px}.genreLab{margin:3px 8px 3px 0}
+.pickItem{border-top:1px solid #e3dcd2;padding:6px 0}.pickItem .row{gap:8px;margin:4px 0;align-items:center}.pickItem p{margin:4px 0}
+.knickPic canvas{display:block;border-radius:4px}.pickBox .addKnickOk{padding:8px 14px}
