@@ -23,6 +23,11 @@
 - Written directions use sc / dc with repeats as (…) xN; they must round-trip through the parser (covered in test_regressions.js).
 - Defaults: worsted #4, H/5 mm hook, gauge 15 sts x 15 rows = 4".
 
+## Bookshelf Builder (shelf.js)
+- Each shelf is its own panel, crocheted turned on its side: rows run along the shelf, stitches across a row run up from the shelf bottom (chart right edge). Books are bands of rows: B rows in the genre color, A rows background, 1 sc background row between books.
+- Books are 5, 7 or 9 rows wide (start and end on a B row); lead, tail and gap background rows are odd. Every shelf is the same height, picked by the user (default 32). Background is picked by the user. No shelf board in the chart.
+- shelf.js refuses impossible shelves with a plain reason and never changes a shelf to make it work. Run `node tests/test_shelf.js` after changes.
+
 ## Finishing plan (approved; see plans/finishing-plan.md)
 - Size comes from the chart (no size picker). Samantha picks the project type in the PDF dialog: **Blanket, Pillow, Wall hanging, Chart only** (bags later). W = sts across incl. border stitches, R = rows incl. chain; generic text with counts swapped in.
 - **Envelope border**: knot tail pairs and trim ~1"; base round of loose surface sl st (~W top/bottom, R per side, 1 per row end); back flap in back loops (hdc, ch 2 corners; rnd 2 with (hdc, ch 2, hdc) corners); front flap in the other loops; join flaps with sc enclosing tails, 3 sc in corners. Adds ~1"/side: finished ≈ (W·4/15+2)" x (R·4/15+2)".

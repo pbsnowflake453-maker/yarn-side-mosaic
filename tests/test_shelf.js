@@ -1,0 +1,113 @@
+/* Bookshelf Builder shelf rules. Run from any directory: node tests/test_shelf.js. No packages needed. */
+const assert = require('node:assert/strict');
+const M = require('../site/engine.js');
+const S = require('../site/shelf.js');
+let checks = 0;
+function test(name, fn) { fn(); checks++; console.log('PASS', name); }
+const plain = v => JSON.parse(JSON.stringify(v));
+const sample = () => ({ height: 32, background: '#2d2240', books: [
+  { width: 5, height: 24, genre: 'Horror' }, { width: 7, height: 28, genre: 'Fantasy' }, { width: 9, height: 20, genre: 'Romance' },
+  { width: 5, height: 30, genre: 'Sci-Fi' }, { width: 7, height: 22, hex: '#123456' }] });
+
+test('a shelf of 5, 7 and 9 row books builds and passes the stitch checker', () => {
+  const r = S.build(sample());
+  assert.equal(r.ok, true, JSON.stringify(r.problems));
+  assert.equal(r.size.stitches, 32);
+  assert.equal(r.size.rows, 1 + 5 + 1 + 7 + 1 + 9 + 1 + 5 + 1 + 7 + 1);
+  assert.deepEqual(M.check(r.F).bad, []);
+  assert.deepEqual(M.simulate(M.check(r.F).X), r.F, 'what gets crocheted is the shelf as drawn');
+});
+
+test('every book starts and ends on a genre (B) row, with one background row between books', () => {
+  const r = S.build(sample());
+  r.books.forEach((b, i) => {
+    assert.equal(b.from % 2, 0, `book ${i + 1} starts on an even row`); assert.equal(b.to % 2, 0, `book ${i + 1} ends on an even row`);
+    if (i) assert.equal(b.from - r.books[i - 1].to, 2, 'one gap row');
+  });
+  assert.equal(r.F[r.F.length - 1].every(v => v === 0), true, 'top row is background');
+});
+
+test('books stand on the shelf bottom (chart right edge) with one background stitch under them', () => {
+  const r = S.build(sample()), b = r.books[0], row = r.F[b.from - 1];
+  assert.equal(row[31], 0, 'background under the book');
+  assert.equal(row.slice(31 - 24, 31).every(v => v === 1), true, 'book is 24 stitches tall');
+  assert.equal(row.slice(0, 31 - 24).every(v => v === 0), true, 'background above the book');
+});
+
+test('genre colors go on the B yarn, changing on each book\'s first row; background is A', () => {
+  const r = S.build(sample());
+  assert.deepEqual(r.plan.A, [{ row: 1, hex: '#2d2240' }]);
+  assert.deepEqual(r.plan.B.map(e => e.row), r.books.map((b, i) => (i ? b.from : 2)));
+  assert.deepEqual(r.plan.B.map(e => e.hex), ['#b24435', '#387867', '#dda2be', '#3b6f9f', '#123456']);
+});
+
+test('even book widths are refused with a reason, and really would fail the checker', () => {
+  for (const w of [4, 6, 8, 3, 11]) {
+    const sh = sample(); sh.books[1].width = w; const r = S.build(sh);
+    assert.equal(r.ok, false); assert.equal(r.F, undefined, 'no chart is made');
+    assert.match(r.problems[0].msg, new RegExp(`Book 2 is ${w} rows wide`));
+  }
+  // the same band of rows, built by hand, is unworkable: a book can't end on a background row
+  const F = [Array(8).fill(0)]; for (let r = 0; r < 6; r++) F.push([0, 0, 0, 1, 1, 1, 1, 0]); F.push(Array(8).fill(0));
+  assert.ok(M.check(F).bad.length > 0);
+});
+
+test('background rows before, between and after books must change in pairs', () => {
+  for (const k of ['lead', 'tail', 'gap']) {
+    const sh = Object.assign(sample(), { [k]: 2 }); const r = S.build(sh);
+    assert.equal(r.ok, false); assert.match(r.problems[0].msg, /odd number/);
+    assert.equal(S.build(Object.assign(sample(), { [k]: 3 })).ok, true, `${k} of 3 works`);
+  }
+});
+
+test('books taller than the shelf, missing colors and bad sizes are refused', () => {
+  const sh = sample(); sh.books[0].height = 32; sh.books[2].genre = 'Westerns'; sh.books[3].height = 0;
+  const msgs = S.build(sh).problems.map(p => p.msg).join('\n');
+  assert.match(msgs, /Book 1 is 32 stitches tall, but the shelf only has room for 31/);
+  assert.match(msgs, /Book 3 needs a genre or a color/);
+  assert.match(msgs, /Book 4 needs a height/);
+  assert.equal(S.build(Object.assign(sample(), { background: '' })).ok, false);
+  assert.equal(S.build(Object.assign(sample(), { height: 31.5 })).ok, false);
+  const t = sample(); t.books[0].height = 31; assert.equal(S.build(t).ok, true, 'a book may fill the shelf up to the top');
+});
+
+test('the user picks the height; base 0 lets books sit right on the edge', () => {
+  const r = S.build(Object.assign(sample(), { height: 40 })); assert.equal(r.ok, true); assert.equal(r.size.stitches, 40);
+  const z = S.build(Object.assign(sample(), { base: 0 })); assert.equal(z.ok, true); assert.equal(z.F[z.books[0].from - 1][31], 1);
+});
+
+test('building never changes the shelf it was given', () => {
+  const sh = sample(), before = plain(sh); S.build(sh); S.build(Object.assign(sh, {})); assert.deepEqual(plain(sh), before);
+  const bad = sample(); bad.books[0].width = 6; const b0 = plain(bad); S.build(bad); assert.deepEqual(plain(bad), b0);
+});
+
+test('a shelf becomes a piece in the same form My pieces uses (top row first)', () => {
+  const p = S.toPiece(sample(), 'Top shelf'), r = S.build(sample());
+  assert.equal(p.kind, 'chart'); assert.equal(p.rows.length, r.size.rows); assert.equal(p.rows[0].length, 32);
+  assert.equal(p.rows[p.rows.length - 1], 'A'.repeat(32), 'last string is row 1');
+  assert.equal(p.rows[p.rows.length - 2], 'A'.repeat(7) + 'B'.repeat(24) + 'A', 'row 2: first book');
+  assert.equal(S.toPiece(Object.assign(sample(), { gap: 2 })), null);
+});
+
+test('random valid shelves always pass the checker', () => {
+  let seed = 7; const rnd = n => ((seed = (seed * 1103515245 + 12345) >>> 0) % n);
+  for (let t = 0; t < 300; t++) {
+    const height = 6 + rnd(40), base = rnd(3), books = [];
+    for (let k = rnd(14); k >= 0; k--) books.push({ width: S.WIDTHS[rnd(3)], height: 1 + rnd(height - base), genre: S.GENRES[rnd(9)].name });
+    const r = S.build({ height, base, background: '#ffffff', books, lead: 1 + 2 * rnd(2), tail: 1 + 2 * rnd(2) });
+    assert.equal(r.ok, true, JSON.stringify(r.problems)); assert.deepEqual(M.check(r.F).bad, []);
+  }
+});
+
+test('opened in the Design editor: no problem squares, and every square crochets in its book or background color', () => {
+  const app = require('./app_harness.js'), a = app(), sh = sample(), p = S.toPiece(sh), r = S.build(sh);
+  a.window.MosaicApp.openDesign(p.rows, p.plan, [], 'Shelf', null); const d = a.derive();
+  assert.equal(d.n, 0, 'no red squares');
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16));
+  r.F.forEach((row, i) => row.forEach((v, c) => {
+    const book = r.books.find(b => i + 1 >= b.from && i + 1 <= b.to), want = v ? rgb(book.hex) : rgb('#2d2240');
+    assert.deepEqual(plain(d.vis(i, c)), want, `row ${i + 1}, square ${c + 1}`);
+  }));
+});
+
+console.log(`${checks} shelf checks passed`);
