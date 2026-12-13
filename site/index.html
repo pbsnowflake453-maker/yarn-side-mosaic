@@ -94,12 +94,13 @@
 </div>
 <div id="bookshelfView" hidden>
 <section><h2>Bookshelf builder</h2>
- <p class="small">Build a shelf of the books you read. Each shelf is its own panel, crocheted on its side, so every book is a band of rows. The pictures show the shelves standing up: turn each finished panel a quarter turn clockwise. Tap a book to change, move or remove it. Your bookshelf is saved on this device.</p>
+ <p class="small">Build a shelf of the books you read. Each shelf is its own panel, crocheted on its side, so every book is a band of rows. The pictures show the shelves standing up: turn each finished panel a quarter turn clockwise. Every shelf is the same length; space the books don't use is background rows after the last book. Tap a book to change, move or remove it. Your bookshelf is saved on this device.</p>
  <div class="row shelfSet"><span class="small lab">Shelf height</span><button class="sec" id="shShorter" title="Shorter">&minus;</button><input type="number" id="shH" min="2" max="200" inputmode="numeric"><button class="sec" id="shTaller" title="Taller">+</button><span class="small">stitches, every shelf</span></div>
+ <div class="row shelfSet"><span class="small lab">Shelf length</span><button class="sec" id="shShorterL" title="Shorter">&minus;</button><input type="number" id="shL" min="3" max="999" step="2" inputmode="numeric"><button class="sec" id="shLonger" title="Longer">+</button><span class="small">rows, every shelf (odd numbers, 2 at a time)</span></div>
  <div class="row shelfSet"><label class="small hexLab">Background <input type="color" id="shBg"></label><button class="sec" id="shUndo" disabled>Undo</button></div>
- <p class="small note" id="shNote"></p>
+ <p class="small" id="shSize"></p><p class="small note" id="shNote"></p>
  <div id="shelves"></div>
- <p class="small" id="shLengths"></p>
+ 
  <div class="row"><button class="sec" id="shAddShelf">Add shelf</button></div>
  <details class="sizeBox"><summary>Genre colors</summary>
   <div class="row" id="shGenres"></div>

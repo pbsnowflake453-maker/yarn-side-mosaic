@@ -110,4 +110,14 @@ test('opened in the Design editor: no problem squares, and every square crochets
   }));
 });
 
+test('with one shelf length, the space the books leave is odd background rows; too long or even is refused', () => {
+  const sh = Object.assign(sample(), { length: 61 }), r = S.build(sh);
+  assert.equal(r.ok, true, JSON.stringify(r.problems)); assert.equal(r.size.rows, 61);
+  assert.equal(S.needRows(sh), 38); assert.ok(r.F.slice(38).every(row => row.every(v => v === 0)), 'rows 39 on are background');
+  assert.deepEqual(M.check(r.F).bad, []);
+  assert.match(S.problems(Object.assign(sample(), { length: 62 }))[0].msg, /must be an odd number of rows/);
+  assert.match(S.problems(Object.assign(sample(), { length: 38 }))[0].msg, /need 39 rows, but the shelf is 38/);
+  assert.equal(S.build({ height: 32, background: '#000000', books: [], length: 61 }).size.rows, 61, 'an empty shelf is all background');
+});
+
 console.log(`${checks} shelf checks passed`);

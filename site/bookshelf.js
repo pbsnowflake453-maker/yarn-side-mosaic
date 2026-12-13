@@ -6,13 +6,14 @@
   'use strict';
   const S = root.MosaicShelf;
   const $ = id => document.getElementById(id);
-  const KEY = 'yarnside.bookshelf.v1', MAX_SHELVES = 6, FIRST_WIDTH = 7;
+  const KEY = 'yarnside.bookshelf.v1', MAX_SHELVES = 6, FIRST_WIDTH = 7, START_LENGTH = 121;
   const START_BG = '#2d2240';
   const clone = v => JSON.parse(JSON.stringify(v));
   const isHex = h => typeof h === 'string' && /^#[0-9a-f]{6}$/i.test(h);
   const inches = n => { const v = Math.round(n * 4 / 15 * 2) / 2; return (v % 1 ? `${Math.floor(v) || ''}½` : String(v)) + '"'; };
 
-  const fresh = () => ({ height: S.DEFAULTS.height, background: START_BG, genres: clone(S.GENRES), shelves: [{ books: [] }, { books: [] }] });
+  const okLength = v => Number.isInteger(v) && v >= 3 && v % 2 === 1;
+  const fresh = () => ({ height: S.DEFAULTS.height, length: START_LENGTH, background: START_BG, genres: clone(S.GENRES), shelves: [{ books: [] }, { books: [] }] });
   /* only keep what looks like a bookshelf; anything else starts fresh */
   function loadSaved() {
     try {
@@ -21,14 +22,14 @@
       const genres = Array.isArray(v.genres) && v.genres.length === S.GENRES.length && v.genres.every(g => g && typeof g.name === 'string' && isHex(g.hex)) ? v.genres : clone(S.GENRES);
       const shelves = v.shelves.slice(0, MAX_SHELVES).map(s => ({ books: (Array.isArray(s && s.books) ? s.books : []).filter(b => b && typeof b === 'object')
         .map(b => ({ genre: String(b.genre || ''), width: b.width, height: b.height })) }));
-      return { height: v.height, background: v.background, genres, shelves };
+      return { height: v.height, length: okLength(v.length) ? v.length : START_LENGTH, background: v.background, genres, shelves };
     } catch (e) { return fresh(); }
   }
   const st = Object.assign(loadSaved(), { sel: null, hist: [], msg: '' });
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ height: st.height, background: st.background, genres: st.genres, shelves: st.shelves })); } catch (e) { /* storage full or blocked: keep working */ } };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ height: st.height, length: st.length, background: st.background, genres: st.genres, shelves: st.shelves })); } catch (e) { /* storage full or blocked: keep working */ } };
   /* every change goes through here: undo point, save, redraw */
   function change(fn, msg) {
-    st.hist.push(JSON.stringify({ height: st.height, background: st.background, genres: st.genres, shelves: st.shelves, sel: st.sel }));
+    st.hist.push(JSON.stringify({ height: st.height, length: st.length, background: st.background, genres: st.genres, shelves: st.shelves, sel: st.sel }));
     if (st.hist.length > 60) st.hist.shift();
     fn(); st.msg = msg || ''; save(); render();
   }
@@ -40,14 +41,18 @@
 
   /* ---------- the shelf as shelf.js sees it ---------- */
   const room = () => st.height - S.DEFAULTS.base;
-  const shelfFor = i => ({ height: st.height, background: st.background, genres: st.genres, books: st.shelves[i].books.map(b => ({ genre: b.genre, width: b.width, height: b.height })) });
+  const shelfFor = i => ({ height: st.height, length: st.length, background: st.background, genres: st.genres, books: st.shelves[i].books.map(b => ({ genre: b.genre, width: b.width, height: b.height })) });
   const hexOf = b => S.genreHex(b.genre, st.genres) || '#999999';
   /* where each book sits along the shelf (0-based rows, end not included); matches shelf.js build() */
   function layout(i) {
     const d = S.DEFAULTS, books = st.shelves[i].books, out = []; let x = d.lead;
     books.forEach((b, k) => { if (k) x += d.gap; out.push({ x0: x, x1: x + b.width, h: b.height }); x += b.width; });
-    return { books: out, rows: x + d.tail };
+    return { books: out, rows: st.length };
   }
+  /* rows the books on shelf i use, counting the one background row the shelf must end with */
+  const used = i => S.needRows(shelfFor(i)) + 1;
+  const free = i => st.length - used(i);
+  const full = (i, rows) => `Shelf ${i + 1} has ${Math.max(0, free(i))} row${free(i) === 1 ? '' : 's'} free, and that needs ${rows}. Make the shelves longer, or make a book on it narrower.`;
 
   /* ---------- changes ---------- */
   const book = () => (st.sel ? st.shelves[st.sel.s].books[st.sel.b] : null);
@@ -55,12 +60,16 @@
     if (room() < 1) return refuse('The shelf is too short for books. Make it taller first.');
     const list = st.shelves[s].books, after = st.sel && st.sel.s === s ? st.sel.b : list.length - 1, prev = list[after];
     const gi = prev ? (st.genres.findIndex(g => g.name === prev.genre) + 1) % st.genres.length : list.length % st.genres.length;
-    const nb = { genre: st.genres[gi].name, width: prev ? prev.width : FIRST_WIDTH, height: prev ? prev.height : Math.max(1, Math.round(room() * 0.8)) };
+    const gap = list.length ? S.DEFAULTS.gap : 0, want = prev ? prev.width : FIRST_WIDTH;
+    const width = [want, ...S.WIDTHS.slice().reverse()].find(w => w <= want && gap + w <= free(s));   // the widest that still fits, never wider than asked
+    if (!width) return refuse(full(s, `${gap + S.WIDTHS[0]} rows for even the narrowest book`));
+    const nb = { genre: st.genres[gi].name, width, height: prev ? prev.height : Math.max(1, Math.round(room() * 0.8)) };
     change(() => { list.splice(after + 1, 0, nb); st.sel = { s, b: after + 1 }; }, `Added book ${after + 2} to shelf ${s + 1}.`);
   }
   function setBook(key, value) {
     const b = book(); if (!b || b[key] === value) return;
     if (key === 'width' && !S.WIDTHS.includes(value)) return refuse('Books can be 5, 7 or 9 rows wide.');
+    if (key === 'width' && value > b.width && value - b.width > free(st.sel.s)) return refuse(full(st.sel.s, `${value - b.width} more rows to make this book ${value} wide`));
     if (key === 'height') {
       if (!Number.isInteger(value) || value < 1) return refuse('A book needs to be 1 stitch tall or more.');
       if (value > room()) return refuse(`This shelf has room for books up to ${room()} stitches tall (${st.height} tall, ${S.DEFAULTS.base} under the books).`);
@@ -74,6 +83,8 @@
   }
   function moveShelf(dir) {
     const { s, b } = st.sel, to = s + dir; if (to < 0 || to >= st.shelves.length) return;
+    const bk = st.shelves[s].books[b], rows = (st.shelves[to].books.length ? S.DEFAULTS.gap : 0) + bk.width;
+    if (rows > free(to)) return refuse(full(to, `${rows} rows for this book`));
     change(() => { const [bk] = st.shelves[s].books.splice(b, 1); st.shelves[to].books.push(bk); st.sel = { s: to, b: st.shelves[to].books.length - 1 }; },
       `Moved it to the end of shelf ${to + 1}.`);
   }
@@ -87,11 +98,19 @@
     change(() => { st.height = v; });
   }
 
+  function setLength(v) {
+    if (v === st.length) return;
+    if (!Number.isInteger(v) || v < 3) return refuse('The shelf length must be a whole number of rows, 3 or more.');
+    if (v % 2 === 0) return refuse(`The shelf length has to be an odd number of rows, so the background after the last book comes out right. Try ${v - 1} or ${v + 1}.`);
+    let most = null; st.shelves.forEach((sh, i) => { const u = used(i); if (sh.books.length && u > v && (!most || u > most.u)) most = { i, u }; });
+    if (most) return refuse(`The books on shelf ${most.i + 1} need ${most.u} rows, so the shelves need to be at least that long. Take a book off or make one narrower first.`);
+    change(() => { st.length = v; });
+  }
+
   /* ---------- drawing ---------- */
   function cellSize() {
     const wrap = $('shelves'), avail = Math.max(240, (wrap && wrap.clientWidth) || 360) - 24;   // the shelf card's padding
-    const longest = Math.max(...st.shelves.map((s, i) => layout(i).rows));
-    return Math.max(2, Math.min(12, avail / longest));
+    return Math.max(2, Math.min(12, avail / st.length));
   }
   /* the shelf standing up: row 1 at the left, the shelf bottom at the bottom (the chart turned a quarter turn clockwise) */
   function drawShelf(cv, i, cell, problemBooks) {
@@ -151,14 +170,15 @@
 
   function render() {
     const wrap = $('shelves'); if (!wrap) return;
-    $('shH').value = st.height; $('shBg').value = st.background; $('shUndo').disabled = !st.hist.length;
+    $('shH').value = st.height; $('shL').value = st.length; $('shBg').value = st.background; $('shUndo').disabled = !st.hist.length;
     $('shNote').innerHTML = st.msg;
-    const cell = cellSize(), lengths = [];
+    const cell = cellSize();
+    $('shSize').textContent = `Every shelf: ${st.length} rows long × ${st.height} stitches tall, about ${inches(st.length)} × ${inches(st.height)} before the border.`;
     wrap.textContent = '';
     st.shelves.forEach((sh, i) => {
-      const L = layout(i), probs = S.problems(shelfFor(i)), card = el('div', 'shelfCard'); card.dataset.shelf = i; lengths.push(L.rows);
+      const L = layout(i), probs = S.problems(shelfFor(i)), card = el('div', 'shelfCard'); card.dataset.shelf = i;
       const n = sh.books.length;
-      card.append(el('div', 'small shelfInfo', `Shelf ${i + 1} · ${n} book${n === 1 ? '' : 's'} · ${L.rows} rows long × ${st.height} stitches tall · about ${inches(L.rows)} × ${inches(st.height)} before the border`));
+      card.append(el('div', 'small shelfInfo', `Shelf ${i + 1} · ${n} book${n === 1 ? '' : 's'} · ${Math.max(0, free(i))} row${free(i) === 1 ? '' : 's'} free`));
       const pic = el('div', 'shelfPic'), cv = el('canvas'); cv.setAttribute('aria-label', `Picture of shelf ${i + 1}`);
       drawShelf(cv, i, cell, [...new Set(probs.filter(p => p.book != null).map(p => p.book))]);
       cv.onclick = e => { const k = bookAt(cv, i, e.clientX); if (k < 0) return; st.sel = { s: i, b: k }; st.msg = ''; render(); };
@@ -172,8 +192,6 @@
       if (st.sel && st.sel.s === i && book()) card.append(bookPanel());
       wrap.append(card);
     });
-    const diff = new Set(lengths).size > 1;
-    $('shLengths').textContent = diff ? `The shelves are different lengths: ${lengths.map((n, i) => `shelf ${i + 1} is ${n} rows`).join(', ')}.` : '';
     $('shAddShelf').disabled = st.shelves.length >= MAX_SHELVES;
     const gl = $('shGenres'); gl.textContent = '';
     st.genres.forEach((g, k) => { const lab = el('label', 'small hexLab genreLab'), inp = el('input'); inp.type = 'color'; inp.value = g.hex; inp.dataset.genre = g.name;
@@ -187,12 +205,15 @@
     $('shTaller').onclick = () => setHeight(st.height + 1);
     $('shShorter').onclick = () => setHeight(st.height - 1);
     $('shH').onchange = () => setHeight(Number($('shH').value));
+    $('shLonger').onclick = () => setLength(st.length + 2);
+    $('shShorterL').onclick = () => setLength(st.length - 2);
+    $('shL').onchange = () => setLength(Number($('shL').value));
     $('shBg').onchange = () => { const v = $('shBg').value.toLowerCase(); if (isHex(v) && v !== st.background) change(() => { st.background = v; }); };
     $('shAddShelf').onclick = () => { if (st.shelves.length >= MAX_SHELVES) return refuse(`A bookshelf can have up to ${MAX_SHELVES} shelves.`); change(() => { st.shelves.push({ books: [] }); st.sel = null; }, `Added shelf ${st.shelves.length + 1}.`); };
     $('shResetGenres').onclick = () => { if (JSON.stringify(st.genres) !== JSON.stringify(S.GENRES)) change(() => { st.genres = clone(S.GENRES); }, 'Genre colors are back to the starting colors.'); };
     let t = null; root.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { if (!$('bookshelfView').hidden) render(); }, 150); });
   }
 
-  root.MosaicBookshelf = { show: render, state: st, layout, shelfFor };
+  root.MosaicBookshelf = { show: render, state: st, layout, shelfFor, free };
   if (typeof document !== 'undefined') init();
 })(typeof window !== 'undefined' ? window : globalThis);

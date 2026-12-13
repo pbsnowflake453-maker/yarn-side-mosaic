@@ -108,7 +108,31 @@ test('every shelf built in the tab matches the picture and passes the stitch che
     r.books.forEach((b, k) => { assert.equal(b.from, L.books[k].x0 + 1); assert.equal(b.to, L.books[k].x1); });
     assert.equal(P.ctx.Mosaic.check(r.F).bad.length, 0);
   }
-  assert.match(P.ids.get('shLengths').textContent, /different lengths: shelf 1 is \d+ rows, shelf 2 is \d+ rows/);
+  assert.equal(P.B.layout(0).rows, 121); assert.equal(P.B.layout(1).rows, 121, 'every shelf is the same length');
+  const r0 = P.ctx.MosaicShelf.build(P.B.shelfFor(0)), last = r0.books[r0.books.length - 1];
+  assert.ok(r0.F.slice(last.to).every(row => row.every(v => v === 0)), 'the rest of the shelf is background rows');
+  assert.equal((121 - last.to) % 2, 1, 'an odd number of them');
+});
+
+test('one length for every shelf: extra space is background, and a full shelf refuses more books', () => {
+  const P = page(); const Lb = P.ids.get('shL'); assert.equal(Lb.value, 121);
+  Lb.value = '20'; Lb.onchange(); assert.match(P.note(), /odd number of rows, so the background after the last book comes out right. Try 19 or 21/);
+  assert.equal(P.B.state.length, 121);
+  Lb.value = '23'; Lb.onchange(); assert.equal(P.B.state.length, 23); assert.match(P.ids.get('shSize').textContent, /23 rows long/);
+  const add = () => (function f(e) { if (e.className === 'addBook') return e; for (const c of e.children || []) { const r = f(c); if (r) return r; } })(P.ids.get('shelves').children[0]).onclick({});
+  add(); add(); add();   // 1 + 7 + 1 + 7 + 1 at the end = 17 used, 6 free: the third book has to be narrower
+  assert.deepEqual(P.st().shelves[0].books.map(b => b.width), [7, 7, 5], 'a new book is never wider than the one before, and only as wide as fits');
+  assert.equal(P.B.free(0), 0); add(); assert.match(P.note(), /Shelf 1 has 0 rows free/); assert.equal(P.st().shelves[0].books.length, 3);
+  P.tap(e => e.dataset && e.dataset.width === 7); assert.match(P.note(), /needs 2 more rows/); assert.equal(P.st().shelves[0].books[2].width, 5);
+  Lb.value = '21'; Lb.onchange(); assert.match(P.note(), /shelf 1 need 23 rows/); assert.equal(P.B.state.length, 23);
+  P.ids.get('shShorterL').onclick(); assert.equal(P.B.state.length, 23, 'minus refuses too');
+  P.ids.get('shLonger').onclick(); assert.equal(P.B.state.length, 25);
+  const r = P.ctx.MosaicShelf.build(P.B.shelfFor(0)); assert.equal(r.ok, true); assert.equal(r.size.rows, 25); assert.equal(P.ctx.Mosaic.check(r.F).bad.length, 0);
+  // a book that won't fit on the other shelf stays put
+  (function f(e) { if (e.className === 'addBook') return e; for (const c of e.children || []) { const r = f(c); if (r) return r; } })(P.ids.get('shelves').children[1]).onclick({});
+  assert.deepEqual(P.st().sel, { s: 1, b: 0 });
+  P.tap(e => e.id === 'bkUp'); assert.match(P.note(), /Shelf 1 has 2 rows free, and that needs 8 rows/);
+  assert.equal(P.st().shelves[1].books.length, 1); assert.equal(P.st().shelves[0].books.length, 3);
 });
 
 test('changing a genre color recolors its books', () => {
@@ -123,6 +147,7 @@ test('the bookshelf is saved on this device and comes back after a reload', () =
   const P = withBooks(); P.ids.get('shTaller').onclick();
   const Q = page(P.storage), a = P.st(), b = Q.st();
   assert.deepEqual(b.shelves, a.shelves); assert.equal(b.height, 33); assert.equal(b.sel, null);
+  P.ids.get('shLonger').onclick(); assert.equal(page(P.storage).B.state.length, 123, 'length is saved too');
 });
 
 test('a damaged save starts a fresh bookshelf instead of breaking the tab', () => {

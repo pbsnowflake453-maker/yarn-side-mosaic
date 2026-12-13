@@ -77,4 +77,4 @@ button.sec.on{background:#125765;color:#fff}canvas.painting{touch-action:none;cu
 .bookBox .lab{width:46px;font-weight:600;color:#2b2622}.bookBox button{padding:8px 10px;font-size:.88rem;display:inline-flex;align-items:center;gap:5px}
 .bookBox button:disabled{opacity:.35}.bookBox .dot{width:12px;height:12px;border-radius:50%;border:1px solid #0004;display:inline-block}
 .bookBox input[type=number]{width:62px;font-size:16px}.genreRow .gbtn{padding:7px 9px;font-size:.82rem}
-#shH{font-size:16px}.genreLab{margin:3px 8px 3px 0}
+#shH,#shL{font-size:16px}#shL{width:76px}.genreLab{margin:3px 8px 3px 0}

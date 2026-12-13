@@ -18,12 +18,18 @@
   /* height = stitches across each row (same for every shelf, picked by the user); base = background stitches under
      the books; lead / tail = background rows before the first book / after the last; gap = rows between books */
   const DEFAULTS = { height: 32, background: '#ffffff', base: 1, lead: 1, tail: 1, gap: 1 };
+  /* length (optional) = rows along the shelf, the same for every shelf. When it is set, whatever the books don't use
+     becomes background rows after the last book (the tail), so it must leave an odd number of them. */
 
   const isHex = h => typeof h === 'string' && /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.test(h.trim());
   const normHex = h => { h = h.trim().toLowerCase(); if (!h.startsWith('#')) h = '#' + h; if (h.length === 4) h = '#' + h.slice(1).split('').map(c => c + c).join(''); return h; };
   const whole = v => Number.isInteger(v);
   const genreHex = (name, genres) => { const g = (genres || GENRES).find(x => x.name.toLowerCase() === String(name || '').toLowerCase()); return g ? g.hex : null; };
-  const settings = shelf => Object.assign({}, DEFAULTS, ...['height', 'background', 'base', 'lead', 'tail', 'gap'].filter(k => shelf && shelf[k] != null).map(k => ({ [k]: shelf[k] })));
+  const settings = shelf => Object.assign({ length: null }, DEFAULTS, ...['height', 'background', 'base', 'lead', 'tail', 'gap', 'length'].filter(k => shelf && shelf[k] != null).map(k => ({ [k]: shelf[k] })));
+
+  /* rows used before the tail: lead, books and the gaps between them */
+  const needRows = (shelf, s) => { const books = (shelf && shelf.books) || []; return s.lead + books.reduce((t, b) => t + (whole(b.width) ? b.width : 0), 0) + Math.max(0, books.length - 1) * s.gap; };
+  const tailOf = (shelf, s) => (s.length == null ? s.tail : s.length - needRows(shelf, s));
 
   /* What can't be crocheted, in plain words. [] means the shelf can be built. */
   function problems(shelf) {
@@ -34,7 +40,13 @@
     if (!whole(s.base) || s.base < 0) say('The background under the books must be 0 or more whole stitches.');
     else if (whole(s.height) && s.base >= s.height) say(`The background under the books (${s.base}) leaves no room for books on a shelf ${s.height} stitches tall.`);
     for (const [k, what] of [['lead', 'before the first book'], ['tail', 'after the last book'], ['gap', 'between books']])
-      if (!whole(s[k]) || s[k] < 1 || s[k] % 2 === 0) say(`Background rows ${what} must be an odd number (1, 3, 5…), so add or take them away in pairs. ${s[k]} would leave a dc with nothing to cover.`);
+      if (!(k === 'tail' && s.length != null) && (!whole(s[k]) || s[k] < 1 || s[k] % 2 === 0)) say(`Background rows ${what} must be an odd number (1, 3, 5…), so add or take them away in pairs. ${s[k]} would leave a dc with nothing to cover.`);
+    if (s.length != null) {
+      const need = needRows(shelf, s), tail = s.length - need;
+      if (!whole(s.length) || s.length < 2) say('The shelf length must be a whole number of rows, 2 or more.');
+      else if (books.length && tail < 1) say(`The books on this shelf need ${need + 1} rows, but the shelf is ${s.length} rows long.`);
+      else if (books.length && tail % 2 === 0) say(`The shelf length (${s.length}) must be an odd number of rows, so the background after the last book is an odd number of rows.`);
+    }
     const room = whole(s.height) && whole(s.base) ? s.height - s.base : null;
     books.forEach((b, i) => {
       const n = i + 1;
@@ -63,7 +75,7 @@
       for (let r = 0; r < b.width; r++) { const row = bg(); for (let k = 0; k < b.height; k++) row[W - 1 - s.base - k] = 1; F.push(row); }
       placed.push({ book: i, from, to: F.length, hex, genre: b.genre || null, width: b.width, height: b.height });
     });
-    for (let r = 0; r < s.tail; r++) F.push(bg());
+    for (let r = 0, t = tailOf(shelf, s); r < t; r++) F.push(bg());
     const H = F.length;
     // B (genre yarn) changes color on each book's first row; A is the background all the way up
     const plan = { A: [{ row: 1, hex: normHex(s.background) }], B: [] };
@@ -82,6 +94,6 @@
     return { name: name || 'Shelf', kind: 'chart', rows: res.rows, plan: res.plan, yarn: null, groups: [] };
   }
 
-  root.MosaicShelf = { GENRES, WIDTHS, DEFAULTS, problems, build, toPiece, genreHex };
+  root.MosaicShelf = { GENRES, WIDTHS, DEFAULTS, problems, build, toPiece, genreHex, needRows: shelf => needRows(shelf, settings(shelf)) };
   if (typeof module !== 'undefined') module.exports = root.MosaicShelf;
 })(typeof window !== 'undefined' ? window : globalThis);
