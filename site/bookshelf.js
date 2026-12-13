@@ -199,13 +199,14 @@
     }
     return { ok: true, shelves };
   }
-  /* the shelf in the stitch-look preview, turned to stand up (row 1 at the left, the shelf bottom at the bottom) */
+  /* the shelf in the stitch-look preview, turned to stand up (row 1 at the left, the shelf bottom at the bottom).
+     The BS at each row end and the row 0 chain are left out, because the envelope border hides them. */
   const PX = 9;   // pixels per stitch and per row, so the picture keeps the square 15 x 15 gauge
   function standingPreview(res) {
-    const Rn = root.MosaicRender, C = root.MosaicColors, pad = 30, n = res.size.stitches + 2, H = res.size.rows;
+    const Rn = root.MosaicRender, C = root.MosaicColors, pad = 30, W = res.size.stitches, H = res.size.rows;
     const pv = Rn.drawPreview(res.X, { cw: PX, rh: PX, noLabel: true, rowRGB: r => C.hexToRgb(C.colorOf(res.plan, C.yarnOf(r), r)), chainRGB: C.hexToRgb(res.plan.A[0].hex) });
-    const sw = n * PX, sh = (H + 1) * PX, cv = document.createElement('canvas'); cv.width = sh; cv.height = sw;
-    const g = cv.getContext('2d'); g.translate(sh, 0); g.rotate(Math.PI / 2); g.drawImage(pv, pad, pad, sw, sh, 0, 0, sw, sh);
+    const sw = W * PX, sh = H * PX, cv = document.createElement('canvas'); cv.width = sh; cv.height = sw;
+    const g = cv.getContext('2d'); g.translate(sh, 0); g.rotate(Math.PI / 2); g.drawImage(pv, pad + PX, pad, sw, sh, 0, 0, sw, sh);
     return cv;
   }
   /* the whole bookshelf: every panel standing up in the shelf color, about 1" outside and a 1" board between shelves (two thin inside borders) */

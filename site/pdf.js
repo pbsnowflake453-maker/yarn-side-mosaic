@@ -92,10 +92,12 @@
     let ts = 34; while (ts > 18 && width(title, 'bold', ts) > PW - 100) ts -= 1;
     const tl = wrap(title, 'bold', ts, PW - 100).slice(0, 2); ink(TEAL); font('bold', ts); tl.forEach((l, i) => text(l, PW / 2, PH - 198 - i * ts * 1.05, { align: 'center' }));
     const sy = PH - 222 - (tl.length - 1) * ts * 1.05; ink(DARK); font('normal', 16); text(SUBTITLE, PW / 2, sy, { align: 'center' });
-    if (o.preview) { const top = sy - 18, bot = 112, mh = top - bot, mw = PW - 120, ar = o.previewW / o.previewH; let iw = mw, ih = iw / ar; if (ih > mh) { ih = mh; iw = ih * ar; }
+    if (o.preview) { const top = sy - 18, bot = SH ? 142 : 112, mh = top - bot, mw = PW - 120, ar = o.previewW / o.previewH; let iw = mw, ih = iw / ar; if (ih > mh) { ih = mh; iw = ih * ar; }
       if (!SH) doc.addImage(o.preview, 'PNG', PW / 2 - iw / 2, T(top), iw, ih);
       else try { doc.addImage(o.preview, 'PNG', PW / 2 - iw / 2, T(top), iw, ih); } catch (e) { if (root.console) root.console.warn('Bookshelf picture left out of the PDF.', e); } }
     ink(DARK); font('normal', 12); text(SH ? `Written rows and charts for ${SH.length} shelf panel${SH.length > 1 ? 's' : ''}  \u00b7  each ${n} sts x ${H} rows` : `Written row-by-row instructions  \u00b7  Enlarged multi-page chart  \u00b7  ${n} sts x ${H} rows`, PW / 2, 95, { align: 'center' });
+    if (SH) { const p = shelfPanel(), N = SH.length; ink(TEAL); font('bold', 20);
+      text(`Finished size: about ${fmtIn(p.bLen)}" wide x ${fmtIn(half(N * p.tall + N + 1))}" tall`, PW / 2, 118, { align: 'center' }); }
     ink(TEAL); font('bold', 12); text('Skill level: ' + SKILL, PW / 2, 75, { align: 'center' }); footer();
 
     // ---------- 2. What is overlay mosaic ----------

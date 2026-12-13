@@ -52,6 +52,20 @@ test('Make bookshelf PDF opens the dialog with the size, and the PDF has a secti
   if (process.env.MOSAIC_TEST_OUTPUT) { fs.mkdirSync(process.env.MOSAIC_TEST_OUTPUT, { recursive: true }); fs.writeFileSync(path.join(process.env.MOSAIC_TEST_OUTPUT, 'bookshelf.pdf'), data); }
 });
 
+test('the pictures leave out the BS and the row 0 chain (the border hides them), and the cover shows the finished size', async a => {
+  const real = a.window.MosaicPDF.build, opts = []; a.window.MosaicPDF.build = o => { opts.push(o); return real(o); };
+  const draws = [], mk = a.context.document.createElement;
+  a.context.document.createElement = (...args) => { const e = mk(...args), ctx = e.getContext && e.getContext('2d');
+    if (ctx) { const d = ctx.drawImage; ctx.drawImage = (...v) => { draws.push(v.slice(1)); return d && d.apply(ctx, v); }; e.getContext = () => ctx; }
+    return e; };
+  await a.submit();
+  const o = opts[0], b = Math.round(9 * 15 / 4);
+  assert.equal(o.previewW, 121 * 9 + 2 * b, 'each panel is 121 rows wide, no chain');
+  assert.equal(o.previewH, 2 * 32 * 9 + 3 * b, 'each panel is 32 sts tall, no BS');
+  assert.ok(draws.some(v => v.length === 8 && v[0] === 30 + 9 && v[1] === 30 && v[2] === 32 * 9 && v[3] === 121 * 9), 'crop skips the BS column and stops above the chain');
+  assert.match(a.all(), /Finished size: about 34.5" wide x 21" tall/);
+});
+
 test('each shelf\'s written rows are exactly the ones Open in Design gives for that shelf', async a => {
   await a.submit(); const t = a.all();
   for (const i of [0, 1]) {
