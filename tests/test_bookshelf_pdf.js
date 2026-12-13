@@ -82,10 +82,10 @@ test('envelope border on each panel in the shelf color, joining top to bottom, a
   a.click('shPdf'); a.ids.get('bsPdfShelfName').value = 'Walnut'; await a.submit(); const t = a.all();
   assert.ok(a.text.includes('Finishing: Bookshelf'));
   assert.match(t, /Give each panel its own envelope border, in the shelf color \(Walnut\)/);
-  assert.match(t, /about 121 sl st along the top edge and 121 along the bottom edge/);
-  assert.match(t, /work in the stitch right next to the BS in each row \(the 2nd stitch in from the edge\), so the BS end up inside the flaps/);
-  assert.match(t, /Across the left end, work along row 1, just above the row 0 chain, so the chain is hidden too/);
-  assert.match(t, /about 32 sl st across each end, about 306 sl st in all/);
+  assert.match(t, /about 122 sl st along the top edge and 122 along the bottom edge/);
+  assert.match(t, /right into the edge stitches\. Along the top and bottom of the shelf, work 1 sl st into the BS at the end of each row/);
+  assert.match(t, /Across the left end, work into the row 0 chain, and across the right end, into the last row \(row 121\)/);
+  assert.match(t, /about 34 sl st across each end, about 312 sl st in all/);
   assert.ok(a.text.includes('Joining the shelves as you close the border'));
   assert.match(t, /Shelf 1 is the top shelf\. Work its whole envelope border, including the close round/);
   assert.match(t, /work each sc through both flaps of Shelf 2 and then under both loops of the matching sc of Shelf 1's close round/);
