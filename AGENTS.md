@@ -7,6 +7,10 @@
 - PDF footer: "The Yarn Side · <title> Overlay Mosaic Pattern · For personal use…". Copyright & Terms page includes the store link.
 - Store links: **Ravelry only** — https://www.ravelry.com/designers/the-yarn-side (terms page + site footer). **Etsy link is pending**: do not add placeholders; leave it out until Samantha gives the URL.
 
+## Site layout
+- Opens on a **home page** (⌂) with short instructions and a card per section. Tabs: Bookshelf, Start, Design, Combine (her ask, Dec 13).
+- **Colors C and D are put away for now** (her ask, Dec 13): `site/features.js` has `carry: false`. The UI offers only A and B; elements marked `carryOnly` never show, `cdDesign` ones show in Design only for an older piece that already uses C or D. The engine still supports C/D. The site as it was is saved on branch `saved/colors-c-d`. Don't bring C/D back until she asks.
+
 ## Mosaic rules (engine.js)
 - Overlay mosaic, worked flat, RS rows only; row 0 = foundation chain (A). Odd rows = color A (background), even rows = color B.
 - Row yarn defaults can be overridden in `d.yarn` (bottom-up, row 1 at index 0). Preserve that schedule in saved pieces, Combine, Fix options, chart/preview rendering, and PDF/written exports. The foundation chain always stays A.
@@ -28,6 +32,7 @@
 - Books are 5, 7 or 9 rows wide (start and end on a B row); lead, tail and gap background rows are odd. Every shelf is the same height, picked by the user (default 32). Background is picked by the user. No shelf board in the chart.
 - shelf.js refuses impossible shelves with a plain reason and never changes a shelf to make it work. Run `node tests/test_shelf.js` after changes.
 - Bookshelf tab (bookshelf.js): up to 6 shelves, one height and one length for all (length set by the user, default 121 rows, odd only, steps of 2; space the books don't use is background rows after the last book, via shelf.js `length`). A book that doesn't fit is refused. A change that can't be crocheted (book taller than the shelf, shelf shorter than a book) is refused with a note; nothing is changed to make it fit. Pictures show the shelf standing up (row 1 at the left). Saved in localStorage `yarnside.bookshelf.v1`. Run `node tests/test_bookshelf.js` after changes.
+- Knick-knacks can be raised or lowered on their shelf (`lift` = background stitches under them, Lower / Raise / Back on the shelf; her ask, Dec 13). Never past the top; lifting never changes whether it can be crocheted.
 - Knick-knacks (batch 3): picked from My pieces, used exactly as saved (a copy is kept on the shelf). One color only (A and B letters, no C/D, no stripes, no leans, no row yarn changes). The piece must already be sideways (chart right edge = bottom); empty background edges are left off; its first and last colored rows must be B rows (even), like a book; it must pass the stitch checker on its own and fit the shelf height and free rows. Otherwise it is refused with the reason and nothing changes (shelf.js `knickFromPiece`, `knickProblem`). Built-in knick-knacks and the text plaque wait until Samantha makes them.
 - Design's **Turn sideways** (Rows & columns) turns the picture a quarter turn left so its bottom is on the right edge. It refuses designs with row yarn changes or color changes partway up; leaning groups come out with a note. It never fixes anything: red squares wait for Fix. Run `node tests/test_turn_sideways.js`.
 - **Randomize** only fills empty space at the end of every shelf with random books (random genre, width that fits, height 70–100% of the room); existing books and knick-knacks are untouched; one Undo. Samantha chose only this; mixing between shelves etc. only if she asks.
