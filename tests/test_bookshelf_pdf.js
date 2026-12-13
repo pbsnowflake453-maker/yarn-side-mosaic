@@ -35,7 +35,7 @@ function setup(pdfSource) {
 test('Make bookshelf PDF opens the dialog with the size, and the PDF has a section for every shelf', async a => {
   a.click('shPdf'); assert.equal(a.ids.get('bsPdfDlg').open, true);
   assert.match(a.ids.get('bsPdfSize').textContent, /2 shelves, each 34 sts × 121 rows/);
-  assert.match(a.ids.get('bsPdfSize').textContent, /about 34.5" wide × 22" tall/);
+  assert.match(a.ids.get('bsPdfSize').textContent, /about 34.5" wide × 21" tall/);
   await a.submit();
   assert.equal(a.saved.length, 1, 'one PDF'); assert.equal(a.saved[0].name, 'My Bookshelf - The Yarn Side.pdf');
   assert.equal(a.ids.get('bsPdfDlg').open, false, 'dialog closes');
@@ -73,7 +73,9 @@ test('envelope border on each panel in the shelf color, joining top to bottom, a
   assert.ok(a.text.includes('Joining the shelves as you close the border'));
   assert.match(t, /Shelf 1 is the top shelf\. Work its whole envelope border, including the close round/);
   assert.match(t, /work each sc through both flaps of Shelf 2 and then under both loops of the matching sc of Shelf 1's close round/);
-  assert.match(t, /The whole bookshelf \(2 shelves\) is about 34.5" wide x 22" tall/);
+  assert.match(t, /The whole bookshelf \(2 shelves\) is about 34.5" wide x 21" tall/);
+  assert.match(t, /work Rnd 2 as sl st in each st instead of hdc, so the board between shelves stays thin/);
+  assert.match(t, /about 1" deep, about the same as the outside border/);
   assert.match(t, /Shelf color: the envelope borders and joining/);
   assert.equal(a.B.state.shelfColor, '#6f4e37'); assert.equal(JSON.parse(a.storage.get('yarnside.bookshelf.v1')).shelfName, 'Walnut', 'remembered');
 });

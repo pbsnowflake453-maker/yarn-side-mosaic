@@ -208,21 +208,21 @@
     const g = cv.getContext('2d'); g.translate(sh, 0); g.rotate(Math.PI / 2); g.drawImage(pv, pad, pad, sw, sh, 0, 0, sw, sh);
     return cv;
   }
-  /* the whole bookshelf: every panel standing up, each in a border of the shelf color about 1" wide */
+  /* the whole bookshelf: every panel standing up in the shelf color, about 1" outside and a 1" board between shelves (two thin inside borders) */
   function bookshelfPicture(cvs) {
-    const b = Math.round(PX * 15 / 4), w = cvs[0].width + 2 * b, each = cvs[0].height + 2 * b, cv = document.createElement('canvas');
-    cv.width = w; cv.height = each * cvs.length;
+    const b = Math.round(PX * 15 / 4), w = cvs[0].width + 2 * b, ch = cvs[0].height, cv = document.createElement('canvas');
+    cv.width = w; cv.height = cvs.length * ch + (cvs.length + 1) * b;
     const g = cv.getContext('2d'); g.fillStyle = st.shelfColor; g.fillRect(0, 0, cv.width, cv.height);
-    cvs.forEach((c, i) => g.drawImage(c, b, i * each + b));
+    cvs.forEach((c, i) => g.drawImage(c, b, b + i * (ch + b)));
     g.strokeStyle = 'rgba(0,0,0,.3)'; g.lineWidth = 2;
-    for (let i = 1; i < cvs.length; i++) { g.beginPath(); g.moveTo(0, i * each); g.lineTo(w, i * each); g.stroke(); }
+    for (let i = 1; i < cvs.length; i++) { const yy = Math.round(i * (ch + b) + b / 2); g.beginPath(); g.moveTo(0, yy); g.lineTo(w, yy); g.stroke(); }
     return cv;
   }
   const png = cv => { try { const u = cv && cv.toDataURL('image/png'); return typeof u === 'string' && u.startsWith('data:image/png') ? u : null; } catch (e) { return null; } };
   const halfIn = v => Math.round(v * 2) / 2, fmt = v => (Number.isInteger(v) ? String(v) : v.toFixed(1));
   function pdfSizeText() {
     const len = halfIn((st.length + 1) * 4 / 15), tall = halfIn((st.height + 2) * 4 / 15), N = st.shelves.length;
-    return `${N} shel${N === 1 ? 'f' : 'ves'}, each ${st.height + 2} sts × ${st.length} rows. With the borders, the ${N === 1 ? 'shelf' : 'bookshelf'} is about ${fmt(halfIn(len + 2))}" wide × ${fmt(halfIn(N * (tall + 2)))}" tall (worsted #4, H hook, 15 sts × 15 rows = 4").`;
+    return `${N} shel${N === 1 ? 'f' : 'ves'}, each ${st.height + 2} sts × ${st.length} rows. With the borders, the ${N === 1 ? 'shelf' : 'bookshelf'} is about ${fmt(halfIn(len + 2))}" wide × ${fmt(halfIn(N * tall + N + 1))}" tall (worsted #4, H hook, 15 sts × 15 rows = 4").`;
   }
   const pnote = h => { $('bsPdfNote').innerHTML = h; };
   function openPdf() {

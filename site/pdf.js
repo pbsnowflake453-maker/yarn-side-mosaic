@@ -305,7 +305,7 @@
     }
     function shelfSize() { const p = shelfPanel();
       para(`Use any yarn and a hook that suits it; size depends on your yarn and hook. Each shelf panel is ${p.W} sts (including the BS at each end) x ${H} rows, plus the foundation chain.`, 64, 10.5, false);
-      para(`Estimated size with worsted weight (#4) yarn and a size H (5.0 mm) hook, at about ${GAUGE} sts and ${GAUGE} rows = 4": each panel is about ${fmtIn(p.len)}" long x ${fmtIn(p.tall)}" tall, standing up. With its envelope border, about ${fmtIn(p.bLen)}" x ${fmtIn(p.bTall)}". The whole bookshelf is about ${fmtIn(p.bLen)}" wide x ${fmtIn(half(SH.length * (p.tall + 2)))}" tall (see Finishing). Size varies with your tension, yarn and hook.`, 64, 10.5, false);
+      para(`Estimated size with worsted weight (#4) yarn and a size H (5.0 mm) hook, at about ${GAUGE} sts and ${GAUGE} rows = 4": each panel is about ${fmtIn(p.len)}" long x ${fmtIn(p.tall)}" tall, standing up. The envelope border adds about 1" on each outside edge${SH.length > 1 ? ' and about 1/2" on each inside edge' : ''}. The whole bookshelf is about ${fmtIn(p.bLen)}" wide x ${fmtIn(half(SH.length * p.tall + SH.length + 1))}" tall (see Finishing). Size varies with your tension, yarn and hook.`, 64, 10.5, false);
     }
     /* one page at the start of each shelf's section: its picture standing up, its books and its colors */
     function shelfPage(d, i) {
@@ -327,11 +327,11 @@
       para(`Give each panel its own envelope border, in ${bName}. It hides the yarn tails along the top and bottom of the shelf inside two flaps.`, 54, 10.5, false);
       [`Tails: at each row end, knot each pair of tails together and trim to about 1".`,
         `Base round: with RS facing, loosely surface slip stitch around the panel just inside the edge, beside the BS along the top and bottom of the shelf: about ${p.R} sl st along the top edge and ${p.R} along the bottom edge (1 per row end), and about ${p.W} sl st across each end of the shelf, about ${2 * p.W + 2 * p.R} sl st in all. Join and fasten off.`,
-        'Back flap (WS facing): Rnd 1: hdc in the back loop of each sl st, ch 2 at each corner; join. Rnd 2: hdc in each st, (hdc, ch 2, hdc) in each corner ch-2 space (8 sts added); join and fasten off.',
+        'Back flap (WS facing): Rnd 1: hdc in the back loop of each sl st, ch 2 at each corner; join. Rnd 2: hdc in each st, (hdc, ch 2, hdc) in each corner ch-2 space (8 sts added); join and fasten off.' + (N > 1 ? ` Inside edges: along an edge that will be joined to another shelf (the bottom of Shelf 1, the top of Shelf ${N}${N > 2 ? ', and both long edges of every shelf between' : ''}), work Rnd 2 as sl st in each st instead of hdc, so the board between shelves stays thin. Keep the corners the same.` : ''),
         'Front flap (RS facing): work the same 2 rounds into the other loop of the same sl sts.',
         'Close: hold the two flaps together with the knotted tails tucked between them, and sc through both flaps all the way around, working 3 sc in each corner. Join and fasten off.']
         .forEach((t, k) => para(`${k + 1}. ${t}`, 64, 10.5, false));
-      para(`The border adds about 1" on each side. Each bordered shelf is about ${fmtIn(p.bLen)}" long x ${fmtIn(p.bTall)}" tall.`, 54, 10.5, false);
+      para(N > 1 ? 'The border adds about 1" on each outside edge and about 1/2" on each inside edge.' : `The border adds about 1" on each side. The bordered shelf is about ${fmtIn(p.bLen)}" long x ${fmtIn(p.bTall)}" tall.`, 54, 10.5, false);
       if (N > 1) {
         para(`On Shelf 2 and below, the close round also joins the shelf to the one above it (see Joining).`, 54, 10.5, false);
         y -= 4; sec('Joining the shelves as you close the border');
@@ -340,10 +340,10 @@
           `Close round, joining: with ${bName}, work the close round as usual along the ends and bottom edge of Shelf 2. Along its top edge, work each sc through both flaps of Shelf 2 and then under both loops of the matching sc of Shelf 1's close round, so the shelves join as you go. At each top corner, work the middle sc of the 3 into the corner st of Shelf 1. Space the joining sc evenly if the counts are off by a stitch or two. Join and fasten off.`,
           N > 2 ? `Join each next shelf to the bottom of the one above it the same way, down to Shelf ${N}. Weave in the ends.` : 'Weave in the ends.']
           .forEach((t, k) => para(`${k + 1}. ${t}`, 64, 10.5, false));
-        para('Where two borders meet they make the board between those shelves, about 2" deep. The outside border is about 1".', 54, 10.5, false);
+        para('Where two thin inside borders meet they make the board between those shelves, about 1" deep, about the same as the outside border.', 54, 10.5, false);
       }
       y -= 4; sec('Finished size');
-      para(`${N > 1 ? `The whole bookshelf (${N} shelves)` : 'The finished shelf'} is about ${fmtIn(p.bLen)}" wide x ${fmtIn(half(N * (p.tall + 2)))}" tall.`, 54, 10.5, false);
+      para(`${N > 1 ? `The whole bookshelf (${N} shelves)` : 'The finished shelf'} is about ${fmtIn(p.bLen)}" wide x ${fmtIn(half(N * p.tall + N + 1))}" tall.`, 54, 10.5, false);
       footer();
     }
 
