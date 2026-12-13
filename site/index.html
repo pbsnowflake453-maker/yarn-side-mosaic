@@ -1,27 +1,27 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The Yarn Side Mosaic Maker</title><link rel="stylesheet" href="style.css"></head><body>
 <header><h1>The Yarn Side Mosaic Maker</h1></header>
-<nav class="views" aria-label="Sections"><button data-view="home" class="homeBtn" title="Home" aria-label="Home">⌂</button><button data-view="bookshelf">Bookshelf</button><button data-view="start">Picture</button><button data-view="design">Design</button><button data-view="combine">Combine</button></nav>
+<nav class="views" aria-label="Sections"><button data-view="home" class="homeBtn" title="Home" aria-label="Home">⌂</button><button data-view="start">Picture</button><button data-view="design">Design</button><button data-view="combine">Combine</button><button data-view="bookshelf">Bookshelf</button></nav>
 <main>
 <div id="homeView">
 <section class="home"><h2>Welcome!</h2>
- <p>Turn pixel art into overlay mosaic crochet patterns. Here's what you can make:</p>
- <div class="homeCards">
-  <div class="homeCard"><h3>A mosaic project</h3><p class="small">Any pixel art can become a blanket, a pillow or a wall hanging, or just the chart. You get a PDF with the chart, the written rows and the finishing steps.</p><button type="button" data-go="start">Start from a picture</button></div>
-  <div class="homeCard"><h3>A reading bookshelf</h3><p class="small">A panel of shelves with a book for each one you read, colored by genre. Each shelf is crocheted on its side, and the shelves are joined with borders. One PDF covers the whole bookshelf.</p><button type="button" data-go="bookshelf">Build a bookshelf</button></div>
- </div>
- <p class="small"><b>Your pixel art works both ways.</b> Make it its own project, or turn it sideways and set it on a shelf as a knick-knack.</p>
+ <p>This site turns pixel art into overlay mosaic crochet patterns. Every pattern comes as a PDF with the chart, the written rows and the finishing steps.</p>
+ <h3>What you can make</h3>
+ <ul class="small homeMake">
+  <li><b>A mosaic blanket, pillow or wall hanging</b> from any pixel art, or just the chart.</li>
+  <li><b>A bookshelf blanket or wall hanging:</b> a crocheted panel of shelves with a book for each one you've read, colored by genre. Each shelf panel is crocheted on its side, and the panels are joined with borders.</li>
+ </ul>
+ <p class="small"><b>Knick-knacks:</b> any of your pixel art can be crocheted into a shelf panel next to the books, like a little plant or a cat. Turn the piece sideways in Design and save it, and it's ready to add to a shelf.</p>
  <h3>How it works</h3>
- <ol class="small homeSteps">
-  <li><b>Picture:</b> upload pixel art and give each color a letter, A for the background and B for the contrast.</li>
-  <li><b>Design:</b> opens with your picture, a saved piece or a shelf. Check the chart and touch it up: red squares can't be crocheted as drawn, and Fix changes as few squares as it can. Then make a pattern PDF, or save it as a piece.</li>
-  <li><b>Combine:</b> put saved pieces side by side on a board, then open the board in Design.</li>
-  <li><b>Bookshelf:</b> add books and knick-knacks to each shelf, then make the bookshelf PDF.</li>
- </ol>
- <p class="small"><b>To make a knick-knack:</b> open a piece in Design, tap Turn sideways (under Rows &amp; columns), fix any red squares, then tap Save design as piece. It shows up under Add knick-knack on every shelf.</p>
+ <div class="homeSteps">
+  <div class="homeStep"><p class="small"><b>Picture:</b> upload pixel art and give each color a letter, A for the background and B for the contrast.</p><button type="button" class="sec" data-go="start">Open Picture</button></div>
+  <div class="homeStep"><p class="small"><b>Design:</b> touch up a chart: your picture, a saved piece, or the chart for one shelf panel. Red squares can't be crocheted as drawn, and Fix changes as few squares as it can. Then make the pattern PDF or save it as a piece.</p></div>
+  <div class="homeStep"><p class="small"><b>Combine:</b> put saved pieces side by side on one chart, then open it in Design.</p><button type="button" class="sec" data-go="combine">Open Combine</button></div>
+  <div class="homeStep"><p class="small"><b>Bookshelf:</b> plan a bookshelf pattern shelf by shelf, with a band of rows for each book and any knick-knacks, then make one PDF for the whole thing.</p><button type="button" class="sec" data-go="bookshelf">Open Bookshelf</button></div>
+ </div>
  <p class="small" id="homeNote"></p>
  <h3>Good to know</h3>
- <ul class="small homeTips"><li>Your pieces and bookshelf are saved on this device only, in this browser.</li><li>Nothing in your chart changes unless you tap a button that says so, like Fix.</li><li>Patterns are worked flat, bottom up, with every row right to left.</li><li>Tap ⌂ at the top to come back here.</li></ul>
+ <ul class="small homeTips"><li>Your pieces and bookshelf plans are saved on this device only, in this browser.</li><li>Nothing in your chart changes unless you tap a button that says so, like Fix.</li><li>Patterns are worked flat, bottom up, with every row right to left.</li><li>Tap ⌂ at the top to come back here.</li></ul>
 </section>
 </div>
 <div id="startView" hidden>
@@ -75,8 +75,7 @@
  <details class="sizeBox" open><summary>Yarn colors</summary>
   <div class="row"><label class="small hexLab">A <input type="color" id="colA"></label><label class="small hexLab">B <input type="color" id="colB"></label><label class="small hexLab cdDesign">C <input type="color" id="colC"></label><label class="small hexLab cdDesign">D <input type="color" id="colD"></label></div>
   <p class="small">To change a color partway up, or work a row in the other yarn, tap that row on the Chart tab below (<b>Selected row</b>).</p></details>
- <div class="row"><button class="sec" id="saveDesign">Save design as piece</button><button id="mkPdf">Make pattern PDF</button></div>
- <div class="row" id="saveChoice" hidden><span class="small" id="saveChoiceText"></span><button class="sec" id="saveUpdate">Update</button><button class="sec" id="saveCopy">Save a new copy</button><button class="sec" id="saveCancel">Cancel</button></div>
+ <div class="row"><button class="sec" id="saveUpdate" hidden>Update piece</button><button class="sec" id="saveDesign">Save design as piece</button><button id="mkPdf">Make pattern PDF</button></div>
 </section>
 <section>
  <nav class="tabs" aria-label="Outputs"><button data-tab="chart">Chart</button><button data-tab="written">Written rows</button><button data-tab="preview">Design preview</button><button data-tab="fabric">Fabric</button></nav>
@@ -123,13 +122,13 @@
 </div>
 <div id="bookshelfView" hidden>
 <section><h2>Bookshelf builder</h2>
- <p class="small">Add a book for each one you read. Each shelf is its own panel, crocheted on its side. Your bookshelf is saved on this device.</p>
+ <p class="small">Plan a bookshelf pattern: add a book for each one you've read. Each shelf is its own panel, crocheted on its side. Your plan is saved on this device.</p>
  <details class="sizeBox howTo"><summary>How it works</summary><ul class="small">
   <li><b>Books:</b> each book is a band of rows, genre-color rows between background rows. Books are 5, 7 or 9 rows wide, with 1 background row between books. Pick any height up to the shelf.</li>
   <li><b>Pictures:</b> they show the shelves standing up. You crochet each panel on its side, then turn it a quarter turn clockwise so the books stand.</li>
   <li><b>Shelves:</b> every shelf is the same height and length. Space the books don't use becomes background rows after the last book.</li>
   <li><b>Changes:</b> tap a book or knick-knack to change, move or remove it. Undo takes back the last change. A change that can't be crocheted is refused with the reason.</li>
-  <li><b>Knick-knacks:</b> they come from your saved pieces, in one color. Open a piece in Design, tap Turn sideways (under Rows &amp; columns), fix any red squares, then Save design as piece. Raise or lower one to sit it higher on the shelf.</li>
+  <li><b>Knick-knacks:</b> small pictures crocheted into a shelf panel next to the books, in one color. Any saved piece can be one: open it in Design, tap Turn sideways (under Rows &amp; columns), fix any red squares, then Save design as piece. Raise one to have it sit higher up in the panel.</li>
   <li><b>Randomize</b> fills the empty space on every shelf with random books. You can undo it in one tap.</li>
   <li><b>Open in Design</b> shows one shelf's chart. <b>Make bookshelf PDF</b> puts every shelf, the envelope borders and the joining into one pattern.</li>
  </ul></details>

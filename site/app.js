@@ -26,8 +26,8 @@
   /* ================= Views ================= */
   function setView(v) { st.view = v; document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === v));
     ['home', 'start', 'design', 'combine', 'bookshelf'].forEach(k => { $(k + 'View').hidden = k !== v; });
-    if (v === 'design') render(); if (v === 'combine' && window.MosaicCombine) window.MosaicCombine.init(); if (v === 'bookshelf' && window.MosaicBookshelf) window.MosaicBookshelf.show(); window.scrollTo({ top: 0 }); }
-  function go(v) { if (v === 'design' && !st.d) { note('startNote', 'There\'s no design open yet. Upload a picture and tap <b>Start designing</b>, or open a piece from Combine or a shelf from the Bookshelf.'); setView('start'); return; } setView(v); }
+    if (v === 'design') { saveButtons(); render(); } if (v === 'combine' && window.MosaicCombine) window.MosaicCombine.init(); if (v === 'bookshelf' && window.MosaicBookshelf) window.MosaicBookshelf.show(); window.scrollTo({ top: 0 }); }
+  function go(v) { if (v === 'design' && !st.d) { note('startNote', 'There\'s no design open yet. Upload a picture and tap <b>Start designing</b>, or open a saved piece from Combine, or a shelf panel\'s chart from the Bookshelf.'); setView('start'); return; } setView(v); }
   document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => go(b.dataset.view));
   document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));   // the buttons on the home page
 
@@ -163,7 +163,7 @@
     st.plan = toPlan(colors);
     st.d.reference = validReference(reference) || validReference(startingReference());
     st.d.name = typeof name === 'string' && name.trim() ? name.trim().slice(0, 60) : null;
-    st.d.pieceId = typeof pieceId === 'string' ? pieceId : null; if ($('saveChoice')) $('saveChoice').hidden = true;
+    st.d.pieceId = typeof pieceId === 'string' ? pieceId : null; saveButtons();
     const lost = cleanAll(); setView('design'); note('dNote', msg + (lost ? ` ${lost} leaning group${lost > 1 ? 's' : ''} didn't fit and came out.` : '')); $('dNote').dataset.keep = 1; render();
   }
   /* a stored color set: a plan, or one hex per letter (older pieces) */
@@ -516,18 +516,17 @@
     catch (e) { console.error(e); note('pdfNote', 'Something went wrong: ' + e.message); } };
 
   /* ================= Pieces (Combine) ================= */
-  function flash(id) { const b = $(id); if (!b.dataset.t) b.dataset.t = b.textContent; b.textContent = 'Saved ✔'; setTimeout(() => { b.textContent = b.dataset.t; }, 1500); }
+  function flash(id, after) { const b = $(id), old = b.textContent; b.textContent = 'Saved ✔'; setTimeout(() => { if (b.textContent === 'Saved ✔') b.textContent = old; if (after) after(); }, 1500); }
   function designData() { const d = st.d, H = d.P.length, groups = [];
     d.G.forEach((row, i) => row.forEach((v, c) => { if (v) groups.push([H - 1 - i, c, v]); }));
     return { kind: 'chart', rows: d.P.slice().reverse().map(r => r.join('')), groups, yarn: (d.yarn || []).slice(), plan: JSON.parse(JSON.stringify(st.plan)), reference: st.d.reference, name: st.d.name || null }; }
-  function saveCopy() { const p = window.MosaicCombine.save(designData()); if (p && p.id) { st.d.pieceId = p.id; st.d.name = p.name; } $('saveChoice').hidden = true; flash('saveDesign'); }
-  /* a design opened from a saved piece asks: update that piece, or save a new copy */
-  $('saveDesign').onclick = () => { if (!st.d) return; const MC = window.MosaicCombine, p = st.d.pieceId && MC.get ? MC.get(st.d.pieceId) : null;
-    if (!p) return saveCopy();
-    $('saveChoiceText').textContent = `This came from “${p.name}”.`; $('saveUpdate').textContent = `Update “${p.name}”`; $('saveChoice').hidden = false; };
-  $('saveUpdate').onclick = () => { const MC = window.MosaicCombine; if (!st.d || !MC.update(st.d.pieceId, designData())) return saveCopy(); $('saveChoice').hidden = true; flash('saveDesign'); };
-  $('saveCopy').onclick = saveCopy;
-  $('saveCancel').onclick = () => { $('saveChoice').hidden = true; };
+  /* a design opened from a saved piece shows two buttons: update that piece, or save it as a new piece */
+  function fromPiece() { const MC = window.MosaicCombine; return st.d && st.d.pieceId && MC && MC.get ? MC.get(st.d.pieceId) : null; }
+  function saveButtons() { const p = fromPiece(), up = $('saveUpdate'), sv = $('saveDesign'); if (!up || !sv) return;
+    up.hidden = !p; if (p) up.textContent = `Update “${p.name}”`; sv.textContent = p ? 'Save as a new piece' : 'Save design as piece'; }
+  $('saveDesign').onclick = () => { if (!st.d) return; const p = window.MosaicCombine.save(designData());
+    if (p && p.id) { st.d.pieceId = p.id; st.d.name = p.name; } flash('saveDesign', saveButtons); };
+  $('saveUpdate').onclick = () => { const p = fromPiece(); if (!p) return saveButtons(); window.MosaicCombine.update(p.id, designData()); flash('saveUpdate'); };
   window.MosaicApp = {
     getLogo,   // the brand logo for other PDFs (the Bookshelf PDF); may throw, callers fall back to the text brand
     /* the board or a saved piece goes straight into the editor */

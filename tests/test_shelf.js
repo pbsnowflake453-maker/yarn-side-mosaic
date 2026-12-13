@@ -135,7 +135,7 @@ test('pieces that can\'t be knick-knacks are refused with the reason, and nothin
   assert.match(why(CUPK, { groups: [[1, 1, 1]] }), /leaning stitches/);
   assert.match(why(CUPK, { yarn: ['B'] }), /row 1 worked in the other yarn/);
   assert.match(why(CUPK, { plan: { B: [{ row: 2, hex: '#aa3300' }, { row: 4, hex: '#00ff00' }] } }), /changes color partway \(2 colors\)/);
-  assert.match(why(['ABBA', 'ABBA', 'AAAA']), /first colored row is row 1, an A row/);
+  assert.match(why(['ABBA', 'ABBA', 'AAAA']), /touches the bottom row of the piece \(row 1\).*\+ 2 rows at the Bottom/);
   assert.match(why(['AAAA', 'ABBA', 'ABBA']), /last colored row is row 3, an A row/);
   assert.match(why(['AAAA', 'ABBA', 'BAAB', 'ABBA', 'AAAA']), /can't be crocheted sideways/);
   assert.match(why(['AAAA', 'AAAA']), /no colored squares/);

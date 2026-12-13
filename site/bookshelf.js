@@ -309,19 +309,21 @@
   function pickPanel(s) {
     const box = el('div', 'bookBox pickBox'); box.id = 'pickBox';
     const head = el('div', 'row'); head.append(el('b', '', `Add a knick-knack to shelf ${s + 1}`), btn('Close', 'sec', () => { st.pick = null; st.msg = ''; render(); }));
-    box.append(head, el('p', 'small', 'Knick-knacks come from My pieces and go on the shelf exactly as saved. They are one color for now. To make one, open a piece in Design, tap Turn sideways (under Rows & columns), tap Fix if there are red squares, then Save design as piece. The pictures show how each piece would stand on the shelf.'));
+    box.append(head, el('p', 'small', 'Tap a saved piece to add it to this shelf panel, exactly as saved, in one color. Gray ones can\'t be added yet: tap one to see why. To make a piece into a knick-knack, open it in Design, tap Turn sideways (under Rows & columns), tap Fix if there are red squares, then Save design as piece.'));
     const lib = savedPieces();
     if (!lib.length) box.append(el('p', 'small warn', 'No saved pieces yet.'));
+    const names = el('div', 'pickNames'); let shown = null;
     lib.forEach(p => {
-      const t = tryPiece(p, s), item = el('div', 'pickItem'); item.dataset.piece = p.id || p.name;
-      const top = el('div', 'row'); top.append(el('b', '', p.name || 'Piece'));
-      if (t.item) { const sz = el('span', 'small', `${t.item.width} rows × ${t.item.height} stitches`); top.append(sz); }
-      if (!t.msg) { const add = btn('Add', '', () => addKnick(s, p)); add.className = 'addKnickOk'; top.append(add); }
-      item.append(top);
-      if (t.item) { const pic = el('div', 'knickPic'); pic.append(knickPic(t.item, Math.max(2, Math.min(6, Math.floor(150 / Math.max(t.item.width + 2, t.item.height + 2)))))); item.append(pic); }
-      if (t.msg) item.append(el('p', 'small warn', t.msg));
-      box.append(item);
+      const t = tryPiece(p, s), key = p.id || p.name, b = btn(p.name || 'Piece', '', null); b.dataset.piece = key;
+      if (!t.msg) { b.className = 'addKnickOk'; b.title = t.item ? `${t.item.width} rows × ${t.item.height} stitches` : ''; b.onclick = () => addKnick(s, p); }
+      else { const on = st.why === key; b.className = on ? 'cant on' : 'cant'; b.setAttribute('aria-expanded', on ? 'true' : 'false');
+        b.onclick = () => { st.why = st.why === key ? null : key; render(); }; if (on) shown = t; }
+      names.append(b);
     });
+    box.append(names);
+    if (shown) { const why = el('div', 'pickItem'); why.append(el('p', 'small warn', shown.msg));
+      if (shown.item) why.append(el('p', 'small', `It would be ${shown.item.width} rows along the shelf and ${shown.item.height} stitches tall.`));
+      box.append(why); }
     return box;
   }
   function knickPanel() {
@@ -391,7 +393,7 @@
       if (!n) card.append(el('p', 'small', 'No books yet. Tap Add book.'));
       probs.forEach(p => card.append(el('p', 'small warn', p.msg)));
       const row = el('div', 'row'); const add = btn('Add book', '', () => addBook(i)); add.className = 'addBook';
-      const addK = btn('Add knick-knack', 'sec addKnick', () => { st.pick = st.pick === i ? null : i; st.msg = ''; render(); });
+      const addK = btn('Add knick-knack', 'sec addKnick', () => { st.pick = st.pick === i ? null : i; st.why = null; st.msg = ''; render(); });
       const od = btn('Open in Design', 'sec openDesign', () => openInDesign(i)); od.disabled = !n;
       row.append(add, addK, od);
       if (st.shelves.length > 1) row.append(btn('Remove shelf', 'sec', () => change(() => { st.shelves.splice(i, 1); st.sel = null; st.pick = null; }, `Shelf ${i + 1} removed. Tap Undo to bring it back.`)));

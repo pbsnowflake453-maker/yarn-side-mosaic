@@ -70,15 +70,16 @@
     const W = P[0].length;
     if (!W || P.some(r => r.length !== W)) return { ok: false, msg: `${what} can't be read.` };
     if (P.some(r => r.some(ch => ch === 'C' || ch === 'D'))) return { ok: false, msg: `${what} uses more than the A and B letters. Knick-knacks are one color for now.` };
-    if (Array.isArray(p.groups) && p.groups.length) return { ok: false, msg: `${what} has leaning stitches, which can't go on a shelf. Take them out in Design and save it again.` };
+    if (Array.isArray(p.groups) && p.groups.length) return { ok: false, msg: `${what} has leaning stitches, which can't go in a shelf panel. Take them out in Design and save it again.` };
     const ownY = r => (r % 2 ? 'A' : 'B');
     const yarnRow = Array.isArray(p.yarn) ? p.yarn.findIndex((y, i) => y && y !== ownY(i + 1)) : -1;
     if (yarnRow >= 0) return { ok: false, msg: `${what} has row ${yarnRow + 1} worked in the other yarn. Knick-knacks need the usual A and B rows; reset the yarn in Design and save it again.` };
     const colored = P.map(r => r.includes('B'));
     const a = colored.indexOf(true), b = colored.lastIndexOf(true);
     if (a < 0) return { ok: false, msg: `${what} has no colored squares, only background.` };
+    if (a === 0) return { ok: false, msg: `${what}: the picture touches the bottom row of the piece (row 1). In a shelf panel the picture has to start on a B row, like a book. In Design, tap + 2 rows at the Bottom (under Rows & columns), then Fix, and save it again.` };
     if ((a + 1) % 2 || (b + 1) % 2) { const r = (a + 1) % 2 ? a + 1 : b + 1;
-      return { ok: false, msg: `${what}: its ${r === a + 1 ? 'first' : 'last'} colored row is row ${r}, an A row. On a shelf a knick-knack has to start and end on a B row (an even row), like a book.` }; }
+      return { ok: false, msg: `${what}: its ${r === a + 1 ? 'first' : 'last'} colored row is row ${r}, an A row. In a shelf panel the picture has to start and end on a B row, like a book.` }; }
     const plan = p.plan || {}, Bs = Array.isArray(plan.B) && plan.B.length ? plan.B : [{ row: 2, hex: '#1a1a1a' }];
     const bAt = r => { let h = Bs[0].hex; for (const e of Bs) if (e.row <= r) h = e.hex; return h; };
     const hexes = new Set(); for (let r = a + 1; r <= b + 1; r++) hexes.add(String(bAt(r)).toLowerCase());

@@ -65,23 +65,26 @@ test('a piece opened from My pieces still saves with the usual name', a => {
   assert.equal(a.window.MosaicCombine._st.lib[1].name, 'Design 2');
 });
 
-test('a design opened from a saved piece asks: update it or save a new copy', a => {
-  a.B.openInDesign(0); a.click('saveDesign');
+test('a design opened from a saved piece shows Update and Save as a new piece; others show only Save', a => {
+  assert.match(fs.readFileSync(path.join(site, 'index.html'), 'utf8'), /id="saveUpdate" hidden/, 'no Update button before anything is opened');
+  a.B.openInDesign(0); assert.equal(a.ids.get('saveUpdate').hidden, true, 'a shelf chart is not a saved piece');
+  a.click('saveDesign');
   const MC = a.window.MosaicCombine, p = MC._st.lib[0];
   a.window.MosaicApp.openDesign(p.rows, p.plan, [], 'Opened', p.yarn, p.reference, p.name, p.id);
-  a.click('saveDesign');
-  assert.equal(MC._st.lib.length, 1, 'nothing saved until you pick'); assert.equal(a.ids.get('saveChoice').hidden, false);
-  assert.match(a.ids.get('saveUpdate').textContent, /Update “Shelf 1”/);
-  a.click('saveCancel'); assert.equal(a.ids.get('saveChoice').hidden, true); assert.equal(MC._st.lib.length, 1);
+  assert.equal(a.ids.get('saveUpdate').hidden, false); assert.match(a.ids.get('saveUpdate').textContent, /Update “Shelf 1”/);
+  assert.equal(a.ids.get('saveDesign').textContent, 'Save as a new piece');
   a.st.d.P[0][0] = a.st.d.P[0][0] === 'A' ? 'B' : 'A';
-  a.click('saveDesign'); a.click('saveUpdate');
+  a.click('saveUpdate');
   assert.equal(MC._st.lib.length, 1, 'updated in place'); assert.equal(MC._st.lib[0].id, p.id); assert.equal(MC._st.lib[0].name, 'Shelf 1');
   assert.equal(MC._st.lib[0].rows[MC._st.lib[0].rows.length - 1][0], a.st.d.P[0][0], 'the change was saved');
-  a.click('saveDesign'); a.click('saveCopy');
-  assert.equal(MC._st.lib.length, 2, 'a new copy'); assert.equal(a.st.d.pieceId, MC._st.lib[1].id, 'later saves go to the copy');
-  assert.match(a.ids.get('saveUpdate').textContent, /Shelf 1/);
-  MC._st.lib.splice(1, 1); a.click('saveDesign');
-  assert.equal(MC._st.lib.length, 2, 'piece was deleted, so it just saves a new one');
+  a.click('saveDesign');
+  assert.equal(MC._st.lib.length, 2, 'a new piece'); assert.equal(a.st.d.pieceId, MC._st.lib[1].id, 'Update now goes to the new piece');
+  a.window.MosaicApp.openDesign(p.rows, p.plan, [], 'Opened', p.yarn, p.reference);
+  assert.equal(a.ids.get('saveUpdate').hidden, true, 'a design not opened from a piece has no Update button');
+  assert.equal(a.ids.get('saveDesign').textContent, 'Save design as piece');
+  a.window.MosaicApp.openDesign(p.rows, p.plan, [], 'Opened', p.yarn, p.reference, p.name, p.id);
+  MC._st.lib.splice(0, 1); a.click('saveUpdate');
+  assert.equal(a.ids.get('saveUpdate').hidden, true, 'the piece was deleted, so Update goes away'); assert.equal(MC._st.lib.length, 1);
   checks += 1;
 });
 

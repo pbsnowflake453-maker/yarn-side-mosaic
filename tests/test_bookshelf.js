@@ -176,12 +176,15 @@ test('the knick-knack list shows each saved piece, and why a piece can\'t be use
   const P = withPieces(); tapAddKnick(P, 0);
   const box = P.byId('pickBox'); assert.ok(box, 'list is open');
   const t = box.textContent;
-  assert.match(t, /Cup/); assert.match(t, /3 rows × 4 stitches/);
-  assert.match(t, /"Two color" uses more than the A and B letters\. Knick-knacks are one color for now/);
-  assert.match(t, /"Wobbly" can't be crocheted sideways/);
-  assert.match(t, /"Tall" is 38 stitches tall, and the shelves have room for 31/);
+  assert.match(t, /Cup/); assert.match(t, /Two color/); assert.match(t, /Wobbly/); assert.match(t, /Tall/);
+  assert.doesNotMatch(t, /can't be crocheted sideways/, 'reasons stay hidden until a gray name is tapped');
   const adds = []; (function f(e) { if (e.className === 'addKnickOk') adds.push(e); (e.children || []).forEach(f); })(box);
   assert.equal(adds.length, 1, 'only the cup can be added');
+  const why = name => { P.tap(e => /\bcant\b/.test(e.className || '') && e.textContent === name); return P.byId('pickBox').textContent; };
+  assert.match(why('Two color'), /"Two color" uses more than the A and B letters\. Knick-knacks are one color for now/);
+  assert.match(why('Wobbly'), /"Wobbly" can't be crocheted sideways/);
+  const tall = why('Tall'); assert.match(tall, /"Tall" is 38 stitches tall, and the shelves have room for 31/); assert.doesNotMatch(tall, /Wobbly" can't/);
+  assert.doesNotMatch(why('Tall'), /"Tall" is 38/, 'tapping it again hides the reason');
 });
 
 test('a knick-knack goes on the shelf as saved, stands on the shelf bottom and passes the stitch checker', () => {
@@ -215,7 +218,7 @@ test('a knick-knack can be recolored, moved and removed, and is saved with the b
 
 test('a knick-knack is refused when the shelf is full or too short for it, and nothing changes', () => {
   const P = withPieces(); const Lb = P.ids.get('shL'); Lb.value = '3'; Lb.onchange(); assert.equal(P.B.state.length, 3);
-  tapAddKnick(P, 0); assert.match(P.byId('pickBox').textContent, /Shelf 1 has 1 row free, and that needs 3 rows for "Cup"/);
+  tapAddKnick(P, 0); P.tap(e => /\bcant\b/.test(e.className || '') && e.textContent === 'Cup'); assert.match(P.byId('pickBox').textContent, /Shelf 1 has 1 row free, and that needs 3 rows for "Cup"/);
   assert.equal(P.st().shelves[0].books.length, 0);
   const H = P.ids.get('shH'); H.value = '33'; H.onchange(); Lb.value = '121'; Lb.onchange();
   tapAddKnick(P, 0); tapAddKnick(P, 0); P.tap(e => e.className === 'addKnickOk');
