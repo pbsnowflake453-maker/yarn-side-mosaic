@@ -27,6 +27,8 @@
 - Each shelf is its own panel, crocheted turned on its side: rows run along the shelf, stitches across a row run up from the shelf bottom (chart right edge). Books are bands of rows: B rows in the genre color, A rows background, 1 sc background row between books.
 - Books are 5, 7 or 9 rows wide (start and end on a B row); lead, tail and gap background rows are odd. Every shelf is the same height, picked by the user (default 32). Background is picked by the user. No shelf board in the chart.
 - shelf.js refuses impossible shelves with a plain reason and never changes a shelf to make it work. Run `node tests/test_shelf.js` after changes.
+- Bookshelf tab (bookshelf.js): up to 6 shelves, one height for all. A change that can't be crocheted (book taller than the shelf, shelf shorter than a book) is refused with a note; nothing is changed to make it fit. Pictures show the shelf standing up (row 1 at the left). Saved in localStorage `yarnside.bookshelf.v1`. Run `node tests/test_bookshelf.js` after changes. Not built yet: knick-knacks and Randomize (batch 3), open a shelf in Design (batch 4), whole-bookshelf PDF (batch 5).
+- Work goes on branch `fix/bookshelf-builder` (Netlify makes a free branch deploy for fix/* only). Never push to main or change Netlify settings until Samantha says so.
 
 ## Finishing plan (approved; see plans/finishing-plan.md)
 - Size comes from the chart (no size picker). Samantha picks the project type in the PDF dialog: **Blanket, Pillow, Wall hanging, Chart only** (bags later). W = sts across incl. border stitches, R = rows incl. chain; generic text with counts swapped in.

@@ -68,3 +68,13 @@ button.sec.on{background:#125765;color:#fff}canvas.painting{touch-action:none;cu
 .rowPanel button:disabled{opacity:.4}.rowPanel .rowAll{border-top:1px solid #e3dbcf;padding-top:6px}.rowPanel .rowAll .lab{width:auto}
 .sugBox #sugNote{color:#2f6fd0;font-weight:600}.sugBox .lab{width:40px}
 .sugBox[hidden]{display:none}
+
+/* Bookshelf tab */
+.shelfSet{gap:6px;margin:6px 0}.shelfSet .lab{font-weight:600;color:#2b2622}.shelfSet button{padding:8px 13px}
+.shelfCard{background:#f6f1ea;border-radius:10px;padding:8px 10px;margin:10px 0}.shelfCard .row{gap:6px;margin:6px 0}.shelfCard p{margin:4px 0}
+.shelfInfo{margin-bottom:6px}.shelfPic{overflow-x:auto}.shelfPic canvas{display:block;border-bottom:4px solid #6b5a4a;cursor:pointer;touch-action:manipulation}
+.bookBox{background:#fff;border:2px solid #125765;border-radius:10px;padding:8px 10px;margin-top:8px}.bookBox .row{gap:6px;margin:7px 0;align-items:center}
+.bookBox .lab{width:46px;font-weight:600;color:#2b2622}.bookBox button{padding:8px 10px;font-size:.88rem;display:inline-flex;align-items:center;gap:5px}
+.bookBox button:disabled{opacity:.35}.bookBox .dot{width:12px;height:12px;border-radius:50%;border:1px solid #0004;display:inline-block}
+.bookBox input[type=number]{width:62px;font-size:16px}.genreRow .gbtn{padding:7px 9px;font-size:.82rem}
+#shH{font-size:16px}.genreLab{margin:3px 8px 3px 0}

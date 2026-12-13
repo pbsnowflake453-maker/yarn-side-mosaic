@@ -22,8 +22,8 @@
 
   /* ================= Views ================= */
   function setView(v) { st.view = v; document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === v));
-    ['start', 'design', 'combine'].forEach(k => { $(k + 'View').hidden = k !== v; });
-    if (v === 'design') render(); if (v === 'combine' && window.MosaicCombine) window.MosaicCombine.init(); window.scrollTo({ top: 0 }); }
+    ['start', 'design', 'combine', 'bookshelf'].forEach(k => { $(k + 'View').hidden = k !== v; });
+    if (v === 'design') render(); if (v === 'combine' && window.MosaicCombine) window.MosaicCombine.init(); if (v === 'bookshelf' && window.MosaicBookshelf) window.MosaicBookshelf.show(); window.scrollTo({ top: 0 }); }
   document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { if (b.dataset.view === 'design' && !st.d) { note('startNote', 'Upload a picture and tap <b>Start designing</b>, or open a piece from Combine.'); setView('start'); return; } setView(b.dataset.view); });
 
   /* ================= Start: read the picture ================= */
