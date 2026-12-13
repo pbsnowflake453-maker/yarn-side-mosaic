@@ -333,9 +333,11 @@
         .forEach((t, k) => para(`${k + 1}. ${t}`, 64, 10.5, false));
       para(`The border adds about 1" on each side. Each bordered shelf is about ${fmtIn(p.bLen)}" long x ${fmtIn(p.bTall)}" tall.`, 54, 10.5, false);
       if (N > 1) {
-        y -= 4; sec('Joining the shelves');
-        [`Lay the bordered panels out standing up, Shelf 1 at the top and Shelf ${N} at the bottom.`,
-          `Hold Shelf 1 and Shelf 2 wrong sides together, with the bottom edge of Shelf 1 along the top edge of Shelf 2. With ${bName}, sc through both borders all along that edge, matching the stitches. Fasten off.`,
+        para(`On Shelf 2 and below, the close round also joins the shelf to the one above it (see Joining).`, 54, 10.5, false);
+        y -= 4; sec('Joining the shelves as you close the border');
+        [`Shelf 1 is the top shelf. Work its whole envelope border, including the close round.`,
+          `Shelf 2: work the tails, base round, back flap and front flap as usual. Lay it below Shelf 1, both with RS facing you, the top edge of Shelf 2 along the bottom edge of Shelf 1.`,
+          `Close round, joining: with ${bName}, work the close round as usual along the ends and bottom edge of Shelf 2. Along its top edge, work each sc through both flaps of Shelf 2 and then under both loops of the matching sc of Shelf 1's close round, so the shelves join as you go. At each top corner, work the middle sc of the 3 into the corner st of Shelf 1. Space the joining sc evenly if the counts are off by a stitch or two. Join and fasten off.`,
           N > 2 ? `Join each next shelf to the bottom of the one above it the same way, down to Shelf ${N}. Weave in the ends.` : 'Weave in the ends.']
           .forEach((t, k) => para(`${k + 1}. ${t}`, 64, 10.5, false));
         para('Where two borders meet they make the board between those shelves, about 2" deep. The outside border is about 1".', 54, 10.5, false);

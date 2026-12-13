@@ -70,8 +70,9 @@ test('envelope border on each panel in the shelf color, joining top to bottom, a
   assert.match(t, /Give each panel its own envelope border, in the shelf color \(Walnut\)/);
   assert.match(t, /about 122 sl st along the top edge and 122 along the bottom edge/);
   assert.match(t, /about 34 sl st across each end of the shelf, about 312 sl st in all/);
-  assert.ok(a.text.includes('Joining the shelves'));
-  assert.match(t, /Shelf 1 at the top and Shelf 2 at the bottom/);
+  assert.ok(a.text.includes('Joining the shelves as you close the border'));
+  assert.match(t, /Shelf 1 is the top shelf\. Work its whole envelope border, including the close round/);
+  assert.match(t, /work each sc through both flaps of Shelf 2 and then under both loops of the matching sc of Shelf 1's close round/);
   assert.match(t, /The whole bookshelf \(2 shelves\) is about 34.5" wide x 22" tall/);
   assert.match(t, /Shelf color: the envelope borders and joining/);
   assert.equal(a.B.state.shelfColor, '#6f4e37'); assert.equal(JSON.parse(a.storage.get('yarnside.bookshelf.v1')).shelfName, 'Walnut', 'remembered');
@@ -79,7 +80,7 @@ test('envelope border on each panel in the shelf color, joining top to bottom, a
 
 test('one shelf: a border and its size, no joining', async a => {
   a.B.state.shelves.pop(); a.B.show(); a.click('shPdf'); await a.submit(); const t = a.all();
-  assert.equal(a.text.includes('Joining the shelves'), false);
+  assert.equal(a.text.some(x => x.startsWith('Joining the shelves')), false);
   assert.match(t, /The finished shelf is about 34.5" wide x 11" tall/);
 });
 
