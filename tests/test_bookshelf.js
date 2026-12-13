@@ -312,4 +312,20 @@ test('tapping the selected book again, or empty space, deselects it', () => {
   const cv4 = (function f(e) { if (e.tagName === 'CANVAS') return e; for (const c of e.children || []) { const r = f(c); if (r) return r; } })(P.ids.get('shelves').children[0]);
   cv4.onclick(at(L.rows - 2)); assert.equal(P.st().sel, null, 'tapping empty space deselects');
 });
+
+test('the selected book gets a thin outline drawn just outside it, not over it', () => {
+  const P = page(), calls = [], make = P.ctx.document.createElement;
+  P.ctx.document.createElement = t => { const e = make(t); if (t === 'canvas') e.getContext = () => new Proxy({}, { get: (o, k) => (k in o ? o[k] : (...a) => calls.push([k, o.strokeStyle, o.lineWidth, ...a])), set: (o, k, v) => (o[k] = v, true) }); return e; };
+  const card = () => P.ids.get('shelves').children[0], cvOf = () => (function f(e) { if (e.tagName === 'CANVAS') return e; for (const c of e.children || []) { const r = f(c); if (r) return r; } })(card());
+  (function f(e) { if (e.className === 'addBook') return e.onclick({}); for (const c of e.children || []) f(c); })(card());
+  P.B.state.sel = null; P.B.show(); calls.length = 0;
+  const cv = cvOf(), L = cv._layout, w = parseFloat(cv.style.width);
+  cv.onclick({ clientX: (L.books[0].x0 + 1) / L.rows * w });
+  const s = calls.filter(c => c[0] === 'strokeRect'); assert.equal(s.length, 1, 'one outline');
+  const [, color, lw, x, y, rw] = s[0], cv2 = cvOf(), sx = cv2.width / L.rows, book = P.B.layout(0).books[0];
+  assert.equal(color, '#ffffff', 'white on the dark background');
+  assert.ok(x + lw / 2 <= book.x0 * sx + 1e-9 && x + rw - lw / 2 >= book.x1 * sx - 1e-9, 'the line sits outside the book');
+  calls.length = 0; cvOf().onclick({ clientX: (L.books[0].x0 + 1) / L.rows * w });
+  assert.equal(calls.filter(c => c[0] === 'strokeRect').length, 0, 'deselected: no outline');
+});
 console.log(`\n${checks} bookshelf tab checks passed`);

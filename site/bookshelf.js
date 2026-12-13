@@ -306,7 +306,8 @@
       const p = L.books[st.sel.b], bk = st.shelves[i].books[st.sel.b], low = H - base - (S.isKnick(bk) ? bk.lift || 0 : 0), hi = Math.max(0, low - bk.height);
       const lw = Math.max(1, Math.min(2, cell * 0.8)) * dpr, x0 = p.x0 * sx, x1 = p.x1 * sx, y0 = hi * sy, y1 = low * sy;
       const light = (h => 0.299 * parseInt(h.slice(1, 3), 16) + 0.587 * parseInt(h.slice(3, 5), 16) + 0.114 * parseInt(h.slice(5, 7), 16))(st.background) > 150;
-      g.lineWidth = lw; g.strokeStyle = light ? '#125765' : '#ffffff';   // teal on a light background, white on a dark one g.strokeRect(x0 - lw / 2, y0 - lw / 2, x1 - x0 + lw, y1 - y0 + lw);
+      g.lineWidth = lw; g.strokeStyle = light ? '#125765' : '#ffffff';   // teal on a light background, white on a dark one
+      g.strokeRect(x0 - lw / 2, y0 - lw / 2, x1 - x0 + lw, y1 - y0 + lw);
     }
     cv._layout = L;
   }
