@@ -119,9 +119,14 @@ test('a title is needed', async a => {
   a.click('shPdf'); await a.submit('  '); assert.equal(a.saved.length, 0); assert.match(a.ids.get('bsPdfNote').innerHTML, /type a title/);
 });
 
-test('the single-design PDF is exactly as it was before batch 5', async () => {
+test('the single-design PDF is exactly as it was before batch 5, apart from the base round wording she asked for', async () => {
   const { execSync } = require('node:child_process');
   let old; try { old = execSync('git show e01c7e1:site/pdf.js', { cwd: site, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); } catch (e) { console.log('  (skipped: no git history here)'); return; }
+  // the one change she asked for (Dec 13): the envelope border's base round goes right into the edge stitches
+  const line = src => src.match(/`Base round: with RS facing, loosely surface slip stitch around the piece[^`]*`/)[0];
+  const was = line(old), now = line(fs.readFileSync(path.join(site, 'pdf.js'), 'utf8'));
+  assert.match(was, /beside the BS on the sides/); assert.match(now, /right into the edge stitches/);
+  assert.ok(old.includes(was)); old = old.replace(was, now);
   const run = async src => { const a = setup(src); a.window.MosaicRender.drawPreview = () => ({ width: 2, height: 2, toDataURL: () => PNG });
     a.open(['AAAAA', 'BABAB', 'AAAAA', 'BBABB', 'AAAAA']);
     for (const [project, border] of [['chart', 'A'], ['blanket', 'B'], ['pillow', 'C'], ['wall', 'A']]) {
@@ -130,6 +135,7 @@ test('the single-design PDF is exactly as it was before batch 5', async () => {
     return { text: a.text.slice(), pages: a.saved.map(s => s.doc.getNumberOfPages()) }; };
   const before = await run(old), after = await run(null);
   assert.deepEqual(after.pages, before.pages); assert.deepEqual(after.text, before.text);
+  assert.ok(after.text.join(' ').replace(/\s+/g, ' ').includes('Up each side, work 1 sl st into the BS at the end of each row'), 'blanket border says where to work');
 });
 
 (async () => {

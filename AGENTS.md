@@ -37,7 +37,7 @@
 
 ## Finishing plan (approved; see plans/finishing-plan.md)
 - Size comes from the chart (no size picker). Samantha picks the project type in the PDF dialog: **Blanket, Pillow, Wall hanging, Chart only** (bags later). W = sts across incl. border stitches, R = rows incl. chain; generic text with counts swapped in.
-- **Envelope border**: knot tail pairs and trim ~1"; base round of loose surface sl st (~W top/bottom, R per side, 1 per row end); back flap in back loops (hdc, ch 2 corners; rnd 2 with (hdc, ch 2, hdc) corners); front flap in the other loops; join flaps with sc enclosing tails, 3 sc in corners. Adds ~1"/side: finished ≈ (W·4/15+2)" x (R·4/15+2)".
+- **Envelope border**: knot tail pairs and trim ~1"; base round of loose surface sl st right into the edge stitches (row 0 chain at the bottom, last row at the top, the BS up each side; her pick Dec 13), ~W top/bottom, R per side, 1 per row end; back flap in back loops (hdc, ch 2 corners; rnd 2 with (hdc, ch 2, hdc) corners); front flap in the other loops; join flaps with sc enclosing tails, 3 sc in corners. Adds ~1"/side: finished ≈ (W·4/15+2)" x (R·4/15+2)".
 - **Border color** choice: Color A, Color B, or "your own color".
 - **Pillow**: back panel ch W, rows to match R; join WS together with sc, 3 sc corners; insert form before closing.
 - **Wall hanging**: rod pocket ~6 rows sc across the top, fold and sew; or evenly spaced tabs.

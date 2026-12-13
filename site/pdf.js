@@ -264,7 +264,7 @@
         y -= 4; sec('Envelope border');
         para(`An envelope border hides all the yarn tails inside two flaps. Use ${bName} for the border.`, 54, 10.5, false);
         [`Tails: at each row end, knot each pair of tails together and trim to about 1".`,
-          `Base round: with RS facing, loosely surface slip stitch around the piece just inside the edge, beside the BS on the sides: about ${Wst} sl st across the top and bottom and ${R} sl st up each side (1 per row end), about ${2 * Wst + 2 * R} sl st in all. Join and fasten off.`,
+          `Base round: with RS facing, loosely surface slip stitch around the piece, right into the edge stitches. Across the bottom, work into the row 0 chain, and across the top, into the last row (row ${H}). Up each side, work 1 sl st into the BS at the end of each row. That is about ${Wst} sl st across the top and bottom and ${R} sl st up each side (1 per row end), about ${2 * Wst + 2 * R} sl st in all. The edge stitches end up where the flaps start, so the flaps cover them. Join and fasten off.`,
           'Back flap (WS facing): Rnd 1: hdc in the back loop of each sl st, ch 2 at each corner; join. Rnd 2: hdc in each st, (hdc, ch 2, hdc) in each corner ch-2 space (8 sts added); join and fasten off.',
           'Front flap (RS facing): work the same 2 rounds into the other loop of the same sl sts.',
           'Join: hold the two flaps together with the knotted tails tucked between them, and sc through both flaps all the way around, working 3 sc in each corner. Join and fasten off. Weave in the last ends.']
