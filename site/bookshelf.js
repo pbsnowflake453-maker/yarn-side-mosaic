@@ -9,7 +9,7 @@
   const S = root.MosaicShelf;
   const $ = id => document.getElementById(id);
   const KEY = 'yarnside.bookshelf.v1', MAX_SHELVES = 6, FIRST_WIDTH = 7, START_LENGTH = 121;
-  const START_BG = '#2d2240';
+  const START_BG = '#2d2240', START_SHELF = '#6f4e37';   // shelf color (borders and joining) starts as a wood brown
   const clone = v => JSON.parse(JSON.stringify(v));
   const isHex = h => typeof h === 'string' && /^#[0-9a-f]{6}$/i.test(h);
   const inches = n => { const v = Math.round(n * 4 / 15 * 2) / 2; return (v % 1 ? `${Math.floor(v) || ''}½` : String(v)) + '"'; };
@@ -17,7 +17,7 @@
   const okLength = v => Number.isInteger(v) && v >= 3 && v % 2 === 1;
   /* a knick-knack as the tab keeps it: a copy of the grid, so changing or deleting the saved piece later leaves the shelf alone */
   const knick = b => ({ kind: 'knick', name: String(b.name || 'Knick-knack'), hex: String(b.hex || ''), rows: b.rows.slice(), width: b.rows.length, height: b.rows[0].length });
-  const fresh = () => ({ height: S.DEFAULTS.height, length: START_LENGTH, background: START_BG, genres: clone(S.GENRES), shelves: [{ books: [] }, { books: [] }] });
+  const fresh = () => ({ height: S.DEFAULTS.height, length: START_LENGTH, background: START_BG, shelfColor: START_SHELF, shelfName: '', pdfTitle: '', genres: clone(S.GENRES), shelves: [{ books: [] }, { books: [] }] });
   /* only keep what looks like a bookshelf; anything else starts fresh */
   function loadSaved() {
     try {
@@ -27,11 +27,12 @@
       const shelves = v.shelves.slice(0, MAX_SHELVES).map(s => ({ books: (Array.isArray(s && s.books) ? s.books : []).filter(b => b && typeof b === 'object')
         .filter(b => !S.isKnick(b) || (Array.isArray(b.rows) && b.rows.length && b.rows.every(r => typeof r === 'string')))
         .map(b => (S.isKnick(b) ? knick(b) : { genre: String(b.genre || ''), width: b.width, height: b.height })) }));
-      return { height: v.height, length: okLength(v.length) ? v.length : START_LENGTH, background: v.background, genres, shelves };
+      return { height: v.height, length: okLength(v.length) ? v.length : START_LENGTH, background: v.background, shelfColor: isHex(v.shelfColor) ? v.shelfColor : START_SHELF,
+        shelfName: typeof v.shelfName === 'string' ? v.shelfName.slice(0, 30) : '', pdfTitle: typeof v.pdfTitle === 'string' ? v.pdfTitle.slice(0, 60) : '', genres, shelves };
     } catch (e) { return fresh(); }
   }
   const st = Object.assign(loadSaved(), { sel: null, pick: null, hist: [], msg: '' });
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ height: st.height, length: st.length, background: st.background, genres: st.genres, shelves: st.shelves })); } catch (e) { /* storage full or blocked: keep working */ } };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ height: st.height, length: st.length, background: st.background, shelfColor: st.shelfColor, shelfName: st.shelfName, pdfTitle: st.pdfTitle, genres: st.genres, shelves: st.shelves })); } catch (e) { /* storage full or blocked: keep working */ } };
   /* every change goes through here: undo point, save, redraw */
   function change(fn, msg) {
     st.hist.push(JSON.stringify({ height: st.height, length: st.length, background: st.background, genres: st.genres, shelves: st.shelves, sel: st.sel }));
@@ -175,6 +176,77 @@
     const msg = `Opened shelf ${i + 1} from the Bookshelf. Nothing has been changed. It's on its side, like you crochet it: row 1 is the shelf's left end and the right edge is the shelf bottom. Changes you make here don't go back to the Bookshelf.`;
     const opened = app.openDesign(res.rows, res.plan, [], msg, null, shelfPicture(res), `Shelf ${i + 1}`);
     if (opened === false) { st.msg = 'Nothing was opened. Your design in Design is still there.'; render(); }
+  }
+
+  /* ---------- Bookshelf PDF ---------- */
+  /* Everything the PDF needs, from shelf.js exactly as built. Returns { ok: false, msg } when a shelf is empty or
+     can't be crocheted: nothing is changed to make it work, the reason is shown instead. */
+  function pdfData() {
+    const empty = st.shelves.findIndex(sh => !sh.books.length);
+    if (empty >= 0) return { ok: false, msg: `Shelf ${empty + 1} has no books yet. Add books to it, or remove that shelf, then make the PDF.` };
+    const shelves = [];
+    for (let i = 0; i < st.shelves.length; i++) {
+      const res = S.build(shelfFor(i));
+      if (!res.ok) return { ok: false, msg: `Shelf ${i + 1} can't be crocheted yet: ${res.problems[0].msg}` };
+      const list = st.shelves[i].books;
+      const books = res.books.map(p => ({ kind: p.kind, label: S.label(list, p.book), name: p.name, genre: p.genre, hex: p.hex, from: p.from, to: p.to, width: p.width, height: p.height }));
+      // color names in the PDF: the background, and each B color by the genres (or knick-knacks) worked in it
+      const names = { A0: 'Background' };
+      res.plan.B.forEach((e, j) => { const end = j + 1 < res.plan.B.length ? res.plan.B[j + 1].row : Infinity;
+        const who = [...new Set(books.filter(b => b.from >= e.row && b.from < end).map(b => (b.kind === 'knick' ? b.name : b.genre)).filter(Boolean))];
+        if (who.length) names['B' + j] = who.join(' / '); });
+      shelves.push({ res, X: res.X, plan: res.plan, names, books });
+    }
+    return { ok: true, shelves };
+  }
+  /* the shelf in the stitch-look preview, turned to stand up (row 1 at the left, the shelf bottom at the bottom) */
+  const PX = 9;   // pixels per stitch and per row, so the picture keeps the square 15 x 15 gauge
+  function standingPreview(res) {
+    const Rn = root.MosaicRender, C = root.MosaicColors, pad = 30, n = res.size.stitches + 2, H = res.size.rows;
+    const pv = Rn.drawPreview(res.X, { cw: PX, rh: PX, noLabel: true, rowRGB: r => C.hexToRgb(C.colorOf(res.plan, C.yarnOf(r), r)), chainRGB: C.hexToRgb(res.plan.A[0].hex) });
+    const sw = n * PX, sh = (H + 1) * PX, cv = document.createElement('canvas'); cv.width = sh; cv.height = sw;
+    const g = cv.getContext('2d'); g.translate(sh, 0); g.rotate(Math.PI / 2); g.drawImage(pv, pad, pad, sw, sh, 0, 0, sw, sh);
+    return cv;
+  }
+  /* the whole bookshelf: every panel standing up, each in a border of the shelf color about 1" wide */
+  function bookshelfPicture(cvs) {
+    const b = Math.round(PX * 15 / 4), w = cvs[0].width + 2 * b, each = cvs[0].height + 2 * b, cv = document.createElement('canvas');
+    cv.width = w; cv.height = each * cvs.length;
+    const g = cv.getContext('2d'); g.fillStyle = st.shelfColor; g.fillRect(0, 0, cv.width, cv.height);
+    cvs.forEach((c, i) => g.drawImage(c, b, i * each + b));
+    g.strokeStyle = 'rgba(0,0,0,.3)'; g.lineWidth = 2;
+    for (let i = 1; i < cvs.length; i++) { g.beginPath(); g.moveTo(0, i * each); g.lineTo(w, i * each); g.stroke(); }
+    return cv;
+  }
+  const png = cv => { try { const u = cv && cv.toDataURL('image/png'); return typeof u === 'string' && u.startsWith('data:image/png') ? u : null; } catch (e) { return null; } };
+  const halfIn = v => Math.round(v * 2) / 2, fmt = v => (Number.isInteger(v) ? String(v) : v.toFixed(1));
+  function pdfSizeText() {
+    const len = halfIn((st.length + 1) * 4 / 15), tall = halfIn((st.height + 2) * 4 / 15), N = st.shelves.length;
+    return `${N} shel${N === 1 ? 'f' : 'ves'}, each ${st.height + 2} sts × ${st.length} rows. With the borders, the ${N === 1 ? 'shelf' : 'bookshelf'} is about ${fmt(halfIn(len + 2))}" wide × ${fmt(halfIn(N * (tall + 2)))}" tall (worsted #4, H hook, 15 sts × 15 rows = 4").`;
+  }
+  const pnote = h => { $('bsPdfNote').innerHTML = h; };
+  function openPdf() {
+    const data = pdfData(); if (!data.ok) return refuse(data.msg);
+    $('bsPdfTitle').value = st.pdfTitle || ''; $('bsPdfShelf').value = st.shelfColor; $('bsPdfShelfName').value = st.shelfName || '';
+    $('bsPdfSize').textContent = pdfSizeText(); pnote('');
+    $('bsPdfDlg').showModal(); $('bsPdfDlg').scrollTop = 0;
+  }
+  async function makePdf() {
+    const title = $('bsPdfTitle').value.trim(); if (!title) return pnote('Please type a title.');
+    const sc = String($('bsPdfShelf').value || '').toLowerCase();
+    st.pdfTitle = title; if (isHex(sc)) st.shelfColor = sc; st.shelfName = String($('bsPdfShelfName').value || '').trim(); save();
+    const data = pdfData(); if (!data.ok) return pnote(`<b class="warn">${data.msg}</b>`);
+    pnote('Making PDF…');
+    try {
+      const cvs = data.shelves.map(d => { try { return standingPreview(d.res); } catch (e) { root.console && console.warn('Shelf picture left out.', e); return null; } });
+      data.shelves.forEach((d, i) => { const u = png(cvs[i]); if (u) Object.assign(d, { picture: u, pictureW: cvs[i].width, pictureH: cvs[i].height }); delete d.res; });
+      let cover = null; try { if (cvs.every(Boolean)) cover = bookshelfPicture(cvs); } catch (e) { root.console && console.warn('Bookshelf picture left out.', e); }
+      const coverUrl = png(cover);
+      let logo = null; try { logo = await root.MosaicApp.getLogo(); } catch (e) { root.console && console.warn('Using the text brand mark because the logo could not be loaded.', e); }
+      const doc = root.MosaicPDF.build({ title, shelves: data.shelves, background: st.background, shelfColor: st.shelfColor, shelfName: st.shelfName, logo,
+        preview: coverUrl, previewW: cover && cover.width, previewH: cover && cover.height });
+      doc.save(root.MosaicPDF.fileName(title)); $('bsPdfDlg').close();
+    } catch (e) { root.console && console.error(e); pnote('Something went wrong: ' + e.message); }
   }
 
   /* ---------- drawing ---------- */
@@ -330,10 +402,13 @@
     $('shBg').onchange = () => { const v = $('shBg').value.toLowerCase(); if (isHex(v) && v !== st.background) change(() => { st.background = v; }); };
     $('shRandom').onclick = () => randomize();
     $('shAddShelf').onclick = () => { if (st.shelves.length >= MAX_SHELVES) return refuse(`A bookshelf can have up to ${MAX_SHELVES} shelves.`); change(() => { st.shelves.push({ books: [] }); st.sel = null; }, `Added shelf ${st.shelves.length + 1}.`); };
+    $('shPdf').onclick = openPdf;
+    $('bsPdfCancel').onclick = () => $('bsPdfDlg').close();
+    $('bsPdfForm').onsubmit = ev => { ev.preventDefault(); return makePdf(); };
     $('shResetGenres').onclick = () => { if (JSON.stringify(st.genres) !== JSON.stringify(S.GENRES)) change(() => { st.genres = clone(S.GENRES); }, 'Genre colors are back to the starting colors.'); };
     let t = null; root.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { if (!$('bookshelfView').hidden) render(); }, 150); });
   }
 
-  root.MosaicBookshelf = { show: render, state: st, layout, shelfFor, free, randomize, openInDesign };
+  root.MosaicBookshelf = { show: render, state: st, layout, shelfFor, free, randomize, openInDesign, pdfData, openPdf, makePdf };
   if (typeof document !== 'undefined') init();
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -512,6 +512,7 @@
     d.G.forEach((row, i) => row.forEach((v, c) => { if (v) groups.push([H - 1 - i, c, v]); }));
     window.MosaicCombine.save({ kind: 'chart', rows: d.P.slice().reverse().map(r => r.join('')), groups, yarn: (d.yarn || []).slice(), plan: JSON.parse(JSON.stringify(st.plan)), reference: st.d.reference, name: st.d.name || null }); flash('saveDesign'); };
   window.MosaicApp = {
+    getLogo,   // the brand logo for other PDFs (the Bookshelf PDF); may throw, callers fall back to the text brand
     /* the board or a saved piece goes straight into the editor */
     openDesign: (rows, hex, groups, msg, yarn, reference, name) => { if (st.d && st.hist.length && !confirm('Open this in Design? Your current design will be replaced (save it as a piece first if you want to keep it).')) return false;
       openDesign(rows, hex, groups, msg || 'Opened. Nothing has been changed.', yarn, reference, name); return true; }

@@ -102,6 +102,7 @@
  <div id="shelves"></div>
  
  <div class="row"><button class="sec" id="shAddShelf">Add shelf</button><button class="sec" id="shRandom">Randomize</button><span class="small">fills the empty space on every shelf with random books</span></div>
+ <div class="row"><button id="shPdf">Make bookshelf PDF</button><span class="small">one pattern with a section for every shelf, the envelope borders and joining</span></div>
  <details class="sizeBox"><summary>Genre colors</summary>
   <div class="row" id="shGenres"></div>
   <div class="row"><button class="sec" id="shResetGenres">Back to starting colors</button></div></details>
@@ -109,6 +110,13 @@
 </div>
 </main>
 <footer class="shop">Shop patterns: <a href="https://www.ravelry.com/designers/the-yarn-side" target="_blank" rel="noopener">The Yarn Side on Ravelry</a></footer>
+<dialog id="bsPdfDlg"><form method="dialog" id="bsPdfForm"><h2>Make bookshelf PDF</h2>
+ <p class="small">One pattern for the whole bookshelf: a section for each shelf with its picture, books, written rows and chart, then the envelope borders, joining and finished size. Nothing on your shelves is changed.</p>
+ <label>Title <b>*</b><br><input type="text" id="bsPdfTitle" required maxlength="60" placeholder="e.g. My Reading Bookshelf"></label>
+ <label class="hexLab">Shelf color (borders and joining) <input type="color" id="bsPdfShelf"></label>
+ <label>Shelf color name (optional)<br><input type="text" id="bsPdfShelfName" maxlength="30" placeholder="e.g. Walnut"></label>
+ <p class="small" id="bsPdfSize"></p>
+ <div class="row"><button type="submit" id="bsPdfGo" value="go">Make PDF</button><button type="button" class="sec" id="bsPdfCancel">Cancel</button></div><p class="small note" id="bsPdfNote"></p></form></dialog>
 <dialog id="pdfDlg"><form method="dialog" id="pdfForm"><h2>Make pattern PDF</h2>
  <label>Title <b>*</b><br><input type="text" id="pdfTitle" required maxlength="60" placeholder="e.g. Peekaboo Kitty"></label>
  <p class="small">Color names (optional). Leave blank to use the labels shown.</p><div id="pdfColors"></div>

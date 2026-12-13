@@ -28,6 +28,7 @@ tests/           Node/Playwright test scripts
 - Bookshelf shelf rules: `node tests/test_shelf.js` (no install). Builds sample shelves, checks every one with the site's own stitch checker and the Design editor, and checks that impossible shelves are refused with a reason.
 - Turn sideways and knick-knacks from Design: `node tests/test_turn_sideways.js` (no install).
 - Open a shelf in Design (chart, Save, real PDF): `node tests/test_open_shelf.js` (no install).
+- Bookshelf PDF: `node tests/test_bookshelf_pdf.js` (no install) makes the whole-bookshelf PDF with real jsPDF, checks a section per shelf, the border, joining and size text, refusals, and that the single-design PDF text is unchanged.
 - Bookshelf tab: `node tests/test_bookshelf.js` (no install) drives the tab on a stand-in page: add/edit/move/remove books, refusals, undo, save and reload, and checks every shelf against shelf.js and the stitch checker. `node tests/test_bookshelf_browser.js` is the same at phone width in Playwright (written Dec 13 2026 but not run yet: no browser was available).
 - PDF submission checks: `node tests/test_pdf_export.js` runs the actual Make PDF handler with real jsPDF output, including mobile image-decode failure, missing/damaged logos, retry/cache behavior, and visible pattern errors. Uses the bundled logo and jsPDF; no install needed. `MOSAIC_TEST_OUTPUT` saves the generated PDFs for inspection.
 - Serve: `cd site && python3 -m http.server 8813` and open it.

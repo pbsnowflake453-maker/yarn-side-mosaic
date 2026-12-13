@@ -1,0 +1,120 @@
+/* Bookshelf batch 5: one PDF for the whole bookshelf. A section per shelf (picture, books, colors, written rows,
+   chart), then an envelope border on each panel in the shelf color, joining and the finished size.
+   Nothing on the shelves is changed. The single-design PDF stays exactly as it was.
+   Run from any directory: node tests/test_bookshelf_pdf.js. No packages needed. */
+const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
+const app = require('./app_harness.js');
+const { jsPDF } = require('../site/vendor/jspdf.umd.min.js');
+const site = path.resolve(__dirname, '../site');
+const quiet = { log() {}, warn() {}, error() {} };
+const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGMUCk9lYGBgYmBgYGBgAAAJfwDSXmT7LAAAAABJRU5ErkJggg==';
+const tests = [], test = (name, fn) => tests.push([name, fn]);
+const plain = v => JSON.parse(JSON.stringify(v));
+
+function setup(pdfSource) {
+  const a = app({ logger: quiet, fetch: async () => { throw new Error('no logo in tests'); } });
+  a.context.document.createTextNode = t => ({ textContent: t, children: [] });
+  const mk = a.context.document.createElement;
+  a.context.document.createElement = () => { const e = mk(); e.toDataURL = () => PNG; return e; };
+  const saved = [], text = [];
+  a.window.jspdf = { jsPDF: function (opts) { const doc = new jsPDF(opts), original = doc.text.bind(doc);
+    doc.text = (s, ...args) => { text.push(...[].concat(s).map(String)); return original(s, ...args); };
+    doc.save = name => { saved.push({ doc, name }); return doc; }; return doc; } };
+  vm.runInContext(pdfSource || fs.readFileSync(path.join(site, 'pdf.js'), 'utf8'), a.context, { filename: 'pdf' });
+  for (const f of ['shelf', 'bookshelf']) vm.runInContext(fs.readFileSync(path.join(site, f + '.js'), 'utf8'), a.context, { filename: f });
+  const B = a.window.MosaicBookshelf, S = a.window.MosaicShelf;
+  Object.assign(B.state, { height: 32, length: 121, background: '#2d2240', shelfColor: '#6f4e37', sel: null, pick: null, hist: [], msg: '' });
+  B.state.shelves = [
+    { books: [{ genre: 'Horror', width: 7, height: 25 }, { genre: 'Mystery', width: 5, height: 28 }, { genre: 'Sci-Fi', width: 9, height: 22 }, { genre: 'Romance', width: 7, height: 30 }] },
+    { books: [{ genre: 'Fantasy', width: 9, height: 27 }, { kind: 'knick', name: 'Butterfly', hex: '#e5d679', rows: ['1111', '1111', '1111'], width: 3, height: 4 }, { genre: 'Horror', width: 5, height: 20 }] }];
+  B.show();
+  const submit = async (title = 'My Bookshelf') => { a.ids.get('bsPdfTitle').value = title; await a.ids.get('bsPdfForm').onsubmit({ preventDefault() {} }); };
+  return { ...a, B, S, saved, text, submit, all: () => text.join(' ').replace(/\s+/g, ' ') };
+}
+
+test('Make bookshelf PDF opens the dialog with the size, and the PDF has a section for every shelf', async a => {
+  a.click('shPdf'); assert.equal(a.ids.get('bsPdfDlg').open, true);
+  assert.match(a.ids.get('bsPdfSize').textContent, /2 shelves, each 34 sts × 121 rows/);
+  assert.match(a.ids.get('bsPdfSize').textContent, /about 34.5" wide × 22" tall/);
+  await a.submit();
+  assert.equal(a.saved.length, 1, 'one PDF'); assert.equal(a.saved[0].name, 'My Bookshelf - The Yarn Side.pdf');
+  assert.equal(a.ids.get('bsPdfDlg').open, false, 'dialog closes');
+  const t = a.all();
+  for (const s of ['Shelf 1', 'Shelf 2']) {
+    assert.ok(a.text.includes(s), s + ' has its own page');
+    assert.ok(a.text.some(x => x.startsWith(s + ' - Written Instructions')), s + ' written rows');
+    assert.ok(a.text.some(x => x.startsWith(s + ' - Chart - Rows 1 to')), s + ' chart');
+  }
+  assert.match(t, /Book 1 - Horror: rows 2-8 \(7 rows wide\), 25 sts tall/);
+  assert.match(t, /Knick-knack "Butterfly"/);
+  assert.match(t, /Written rows and charts for 2 shelf panels/);
+  const data = Buffer.from(a.saved[0].doc.output('arraybuffer')); assert.equal(data.subarray(0, 4).toString(), '%PDF');
+  if (process.env.MOSAIC_TEST_OUTPUT) { fs.mkdirSync(process.env.MOSAIC_TEST_OUTPUT, { recursive: true }); fs.writeFileSync(path.join(process.env.MOSAIC_TEST_OUTPUT, 'bookshelf.pdf'), data); }
+});
+
+test('each shelf\'s written rows are exactly the ones Open in Design gives for that shelf', async a => {
+  await a.submit(); const t = a.all();
+  for (const i of [0, 1]) {
+    a.B.openInDesign(i); const D = a.derive();
+    const dirs = a.window.MosaicWritten.directions(D.X, a.st.plan, { yarnOf: a.window.MosaicColors.yarnOf }).split('\n').filter(l => /^Row \d+ \(/.test(l));
+    assert.ok(dirs.some(l => l.startsWith('Row 121 (')));
+    for (const r of [1, 2, 9, 60, 121]) { const body = dirs.find(l => l.startsWith(`Row ${r} (`)).replace(/^Row \d+ \([^)]*\):\s*/, '');
+      assert.ok(t.includes(body.split(', ')[0]), `shelf ${i + 1} row ${r} is in the PDF`); }
+    const res = a.S.build(a.B.shelfFor(i)); assert.deepEqual(plain(res.X), plain(D.X), 'same stitches as Design');
+  }
+});
+
+test('envelope border on each panel in the shelf color, joining top to bottom, and the finished size', async a => {
+  a.click('shPdf'); a.ids.get('bsPdfShelfName').value = 'Walnut'; await a.submit(); const t = a.all();
+  assert.ok(a.text.includes('Finishing: Bookshelf'));
+  assert.match(t, /Give each panel its own envelope border, in the shelf color \(Walnut\)/);
+  assert.match(t, /about 122 sl st along the top edge and 122 along the bottom edge/);
+  assert.match(t, /about 34 sl st across each end of the shelf, about 312 sl st in all/);
+  assert.ok(a.text.includes('Joining the shelves'));
+  assert.match(t, /Shelf 1 at the top and Shelf 2 at the bottom/);
+  assert.match(t, /The whole bookshelf \(2 shelves\) is about 34.5" wide x 22" tall/);
+  assert.match(t, /Shelf color: the envelope borders and joining/);
+  assert.equal(a.B.state.shelfColor, '#6f4e37'); assert.equal(JSON.parse(a.storage.get('yarnside.bookshelf.v1')).shelfName, 'Walnut', 'remembered');
+});
+
+test('one shelf: a border and its size, no joining', async a => {
+  a.B.state.shelves.pop(); a.B.show(); a.click('shPdf'); await a.submit(); const t = a.all();
+  assert.equal(a.text.includes('Joining the shelves'), false);
+  assert.match(t, /The finished shelf is about 34.5" wide x 11" tall/);
+});
+
+test('nothing on the shelves changes when the PDF is made', async a => {
+  const before = JSON.stringify(a.B.state.shelves); a.click('shPdf'); await a.submit();
+  assert.equal(JSON.stringify(a.B.state.shelves), before); assert.equal(a.B.state.hist.length, 0, 'nothing to undo');
+});
+
+test('an empty shelf or a shelf that can\'t be crocheted is refused with the reason, and nothing is changed', async a => {
+  a.B.state.shelves.push({ books: [] }); a.B.show(); a.click('shPdf');
+  assert.notEqual(a.ids.get('bsPdfDlg').open, true, 'dialog not opened'); assert.match(a.ids.get('shNote').innerHTML, /Shelf 3 has no books yet/);
+  a.B.state.shelves.pop(); a.B.state.shelves[0].books[1].height = 40; a.B.show(); a.click('shPdf');
+  assert.match(a.ids.get('shNote').innerHTML, /Shelf 1 can't be crocheted yet: Book 2 is 40 stitches tall/);
+  assert.equal(a.B.state.shelves[0].books[1].height, 40, 'nothing changed to make it work'); assert.equal(a.saved.length, 0);
+});
+
+test('a title is needed', async a => {
+  a.click('shPdf'); await a.submit('  '); assert.equal(a.saved.length, 0); assert.match(a.ids.get('bsPdfNote').innerHTML, /type a title/);
+});
+
+test('the single-design PDF is exactly as it was before batch 5', async () => {
+  const { execSync } = require('node:child_process');
+  let old; try { old = execSync('git show e01c7e1:site/pdf.js', { cwd: site, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); } catch (e) { console.log('  (skipped: no git history here)'); return; }
+  const run = async src => { const a = setup(src); a.window.MosaicRender.drawPreview = () => ({ width: 2, height: 2, toDataURL: () => PNG });
+    a.open(['AAAAA', 'BABAB', 'AAAAA', 'BBABB', 'AAAAA']);
+    for (const [project, border] of [['chart', 'A'], ['blanket', 'B'], ['pillow', 'C'], ['wall', 'A']]) {
+      for (const [id, value] of Object.entries({ pdfTitle: 'Same', pdfNotes: 'n', pdfIdeas: '', pdfProject: project, pdfBorder: border })) a.ids.get(id).value = value;
+      a.click('mkPdf'); await a.ids.get('pdfForm').onsubmit({ preventDefault() {} }); }
+    return { text: a.text.slice(), pages: a.saved.map(s => s.doc.getNumberOfPages()) }; };
+  const before = await run(old), after = await run(null);
+  assert.deepEqual(after.pages, before.pages); assert.deepEqual(after.text, before.text);
+});
+
+(async () => {
+  let n = 0;
+  for (const [name, fn] of tests) { await fn(setup()); n++; console.log('PASS', name); }
+  console.log(`\n${n} bookshelf PDF checks passed`);
+})().catch(e => { console.error(e); process.exit(1); });

@@ -24,11 +24,21 @@
 
   function build(o) {
     const rowYarn = o.yarnOf || C().yarnOf;
-    const { X, plan } = o, EX = Object.assign({ yarnOf: rowYarn }, o.Y && o.Y.some(row => row.some(v => v)) ? { Y: o.Y, extras: o.extras } : {}, o.G && o.G.some(row => row.some(v => v)) ? { G: o.G } : {}), H = X.length, Wd = X[0].length, n = Wd + 2;
-    const multiCarry = new Set(EX.Y ? EX.Y.flatMap((row, i) => row.includes(1) && row.includes(2) ? [i + 1] : []) : []);
+    /* Bookshelf mode: o.shelves = [{ X, plan, names, books, picture }], one section per shelf. Each shelf goes
+       through the same written-row and chart pages as a single design, one at a time (use()). */
+    const SH = Array.isArray(o.shelves) && o.shelves.length ? o.shelves : null;
+    let X, plan, EX, H, Wd, n, multiCarry, Y, names, twoColor;
+    function use(d) {
+      X = d.X; plan = d.plan; names = d.names || {};
+      EX = Object.assign({ yarnOf: rowYarn }, d.Y && d.Y.some(row => row.some(v => v)) ? { Y: d.Y, extras: d.extras } : {}, d.G && d.G.some(row => row.some(v => v)) ? { G: d.G } : {});
+      H = X.length; Wd = X[0].length; n = Wd + 2;
+      multiCarry = new Set(EX.Y ? EX.Y.flatMap((row, i) => row.includes(1) && row.includes(2) ? [i + 1] : []) : []);
+      Y = yarns(plan, H, rowYarn); twoColor = Y.length === 2;
+    }
+    use(SH ? SH[0] : o);
     const rowColors = r => [{ label: C().labelAt(plan, rowYarn(r), r), hex: C().colorOf(plan, rowYarn(r), r) }]
       .concat(EX.Y ? [...new Set(EX.Y[r - 1].filter(Boolean))].sort().map(k => Wr().strandAt(EX.extras, k, r)) : []);
-    const title = clean(o.title).trim(), names = o.names || {}, Y = yarns(plan, H, rowYarn);
+    const title = clean(o.title).trim();
     const nm = e => { const v = clean(names[e.key] || '').trim(); return v ? `${e.label} - ${v}` : e.label; };
     const doc = new root.jspdf.jsPDF({ unit: 'pt', format: 'letter', compress: true });
     doc.setProperties({ title: `${title} Overlay Mosaic Pattern - The Yarn Side`, author: 'The Yarn Side' });
@@ -76,7 +86,6 @@
       ink(DARK); font('normal', 10.5 * K); wrap(label, 'normal', 10.5 * K, PW - 86 - 60).forEach((l, i) => { if (i) { y -= 13 * K; } text(l, 86, y); }); y -= 20 * K; }
     const yarnRows = e => e.rows.length ? `row${e.rows.length > 1 ? 's' : ''} ${C().formatRows(e.rows)}` : 'not used in chart rows';
     const yarnLine = e => `${nm(e)}: ${yarnRows(e)}${e.yarn === 'A' && e.idx === 0 ? ', plus the row 0 chain' : ''}`;
-    const twoColor = Y.length === 2;
 
     // ---------- 1. Cover ----------
     fill(TEAL); rect(0, PH - 150, PW, 150, true); fill('#ffffff'); doc.roundedRect(PW / 2 - 160, T(PH - 35), 320, 100, 12, 12, 'F'); logo(PW / 2 - 150, PH - 132, 300);
@@ -84,8 +93,9 @@
     const tl = wrap(title, 'bold', ts, PW - 100).slice(0, 2); ink(TEAL); font('bold', ts); tl.forEach((l, i) => text(l, PW / 2, PH - 198 - i * ts * 1.05, { align: 'center' }));
     const sy = PH - 222 - (tl.length - 1) * ts * 1.05; ink(DARK); font('normal', 16); text(SUBTITLE, PW / 2, sy, { align: 'center' });
     if (o.preview) { const top = sy - 18, bot = 112, mh = top - bot, mw = PW - 120, ar = o.previewW / o.previewH; let iw = mw, ih = iw / ar; if (ih > mh) { ih = mh; iw = ih * ar; }
-      doc.addImage(o.preview, 'PNG', PW / 2 - iw / 2, T(top), iw, ih); }
-    ink(DARK); font('normal', 12); text(`Written row-by-row instructions  \u00b7  Enlarged multi-page chart  \u00b7  ${n} sts x ${H} rows`, PW / 2, 95, { align: 'center' });
+      if (!SH) doc.addImage(o.preview, 'PNG', PW / 2 - iw / 2, T(top), iw, ih);
+      else try { doc.addImage(o.preview, 'PNG', PW / 2 - iw / 2, T(top), iw, ih); } catch (e) { if (root.console) root.console.warn('Bookshelf picture left out of the PDF.', e); } }
+    ink(DARK); font('normal', 12); text(SH ? `Written rows and charts for ${SH.length} shelf panel${SH.length > 1 ? 's' : ''}  \u00b7  each ${n} sts x ${H} rows` : `Written row-by-row instructions  \u00b7  Enlarged multi-page chart  \u00b7  ${n} sts x ${H} rows`, PW / 2, 95, { align: 'center' });
     ink(TEAL); font('bold', 12); text('Skill level: ' + SKILL, PW / 2, 75, { align: 'center' }); footer();
 
     // ---------- 2. What is overlay mosaic ----------
@@ -101,23 +111,31 @@
     y -= 4; sec('Why the color "drops down"');
     para('Because you always work on the right side, the back-loop sc stitches sit in the background, showing the color of the current row. When you reach an X, you reach down in front of the row you just made and work a dc into the front loop of the stitch two rows below. That tall stitch covers the row behind it and shows the yarn color of the working row, which is how the picture forms.');
     para(`The BS at each end of every row keeps the edges neat and the stitch count steady at ${n} stitches.`);
-    y -= 4; sec('Colors'); Y.forEach(e => swatch(e.hex, yarnLine(e)));
-    if (!twoColor) para('Where a yarn changes color, start the new color at the beginning of the row shown and use it for that yarn from then on.', 64, 10.5, false);
-    para(`These colors are suggestions; any ${twoColor ? 'two ' : ''}high-contrast colors work.`, 64, 10.5, false);
+    if (SH) { y -= 4; sec('How the bookshelf is made'); shelfIntro(); }
+    if (SH) { y -= 4; sec('Colors'); shelfColors(); }
+    else { y -= 4; sec('Colors'); Y.forEach(e => swatch(e.hex, yarnLine(e))); }
+    if (!SH && !twoColor) para('Where a yarn changes color, start the new color at the beginning of the row shown and use it for that yarn from then on.', 64, 10.5, false);
+    para(SH ? 'These colors are suggestions. Pick a background that stands out from every book color.' : `These colors are suggestions; any ${twoColor ? 'two ' : ''}high-contrast colors work.`, 64, 10.5, false);
     const sz = sizeEstimate(n, H);
     y -= 4; sec('Yarn, hook and size');
-    para(`Use any yarn and a hook that suits it; size depends on your yarn and hook. Chart is ${n} sts (including the BS at each end) x ${H} rows, plus the foundation chain.`, 64, 10.5, false);
-    para(`Estimated finished size with worsted weight (#4) yarn and a size H (5.0 mm) hook: approximately ${fmtIn(sz.w)}" wide x ${fmtIn(sz.h)}" tall (based on a typical overlay mosaic gauge of about ${GAUGE} sts and ${GAUGE} rows = 4"). Size varies with your tension, yarn and hook.` + ((o.project || 'chart') === 'blanket' || o.project === 'wall' ? ` With the envelope border (see Finishing), about ${fmtIn(half(n * 4 / GAUGE + 2))}" x ${fmtIn(half((H + 1) * 4 / GAUGE + 2))}".` : ''), 64, 10.5, false);
+    if (SH) shelfSize(); else para(`Use any yarn and a hook that suits it; size depends on your yarn and hook. Chart is ${n} sts (including the BS at each end) x ${H} rows, plus the foundation chain.`, 64, 10.5, false);
+    if (!SH) para(`Estimated finished size with worsted weight (#4) yarn and a size H (5.0 mm) hook: approximately ${fmtIn(sz.w)}" wide x ${fmtIn(sz.h)}" tall (based on a typical overlay mosaic gauge of about ${GAUGE} sts and ${GAUGE} rows = 4"). Size varies with your tension, yarn and hook.` + ((o.project || 'chart') === 'blanket' || o.project === 'wall' ? ` With the envelope border (see Finishing), about ${fmtIn(half(n * 4 / GAUGE + 2))}" x ${fmtIn(half((H + 1) * 4 / GAUGE + 2))}".` : ''), 64, 10.5, false);
     if (clean(o.notes || '').trim()) { y -= 4; sec("Designer's notes"); clean(o.notes).split(/\n+/).filter(s => s.trim()).forEach(t => para(t.trim(), 64, 10.5, false)); }
-    y -= 4; sec('Ideas for using this chart');
-    para(clean(o.ideas || '').trim() || 'This chart can be used for a blanket, pillow, sweater panel, tapestry or wall hanging, bag, and more.', 64, 10.5, false);
+    if (!SH) { y -= 4; sec('Ideas for using this chart');
+    para(clean(o.ideas || '').trim() || 'This chart can be used for a blanket, pillow, sweater panel, tapestry or wall hanging, bag, and more.', 64, 10.5, false); }
     y -= 4; sec('New to overlay mosaic?');
     para('There are lots of video tutorials online that will help explain the overlay mosaic process. Try searching "overlay mosaic crochet tutorial" on YouTube.', 64, 10.5, false); footer(); });
 
     // chart pagination (needed for the read-the-chart page)
-    const largestRowKey = Math.max(...Array.from({ length: H }, (_, i) => rowColors(i + 1).reduce((sum, e, j) => sum + 8 + width(e.label, 'bold', 7.5) + (j ? width('+', 'bold', 7.5) + 4 : 0), 0)));
-    const LW = 792, LH = 612, rowGutter = Math.max(68, 22 + largestRowKey + (multiCarry.size ? 16 : 0)), cs = Math.min(12, (LW - 108 - 2 * rowGutter) / n), gridTop = LH - 118, keyRows = Math.ceil((Y.length + 2 + (multiCarry.size ? 1 : 0)) / 4), gridBot = 70 + 30 + keyRows * 16;
-    const per = Math.max(6, Math.floor((gridTop - gridBot) / cs)), ranges = chartRanges(H, per);
+    const LW = 792, LH = 612, gridTop = LH - 118;
+    let cs, ranges;
+    function paginate() {
+      const largestRowKey = Math.max(...Array.from({ length: H }, (_, i) => rowColors(i + 1).reduce((sum, e, j) => sum + 8 + width(e.label, 'bold', 7.5) + (j ? width('+', 'bold', 7.5) + 4 : 0), 0)));
+      const rowGutter = Math.max(68, 22 + largestRowKey + (multiCarry.size ? 16 : 0)), keyRows = Math.ceil((Y.length + 2 + (multiCarry.size ? 1 : 0)) / 4), gridBot = 70 + 30 + keyRows * 16;
+      cs = Math.min(12, (LW - 108 - 2 * rowGutter) / n);
+      const per = Math.max(6, Math.floor((gridTop - gridBot) / cs)); ranges = chartRanges(H, per);
+    }
+    paginate();
 
     // ---------- 3. How to read the chart ----------
     fit(() => {
@@ -133,6 +151,7 @@
     const splitTxt = ranges.length === 1 ? `The whole chart fits on one page (rows 1-${H}).` : `The chart is split over ${ranges.length} pages: rows ${joinList(rangeTxt)}. The first two rows on each page after the first repeat the top of the previous page, below a teal line, so you can find your place. Work each row once.`;
     const colorTxt = 'Use the complete set of colors printed beside each row; see the color key for yarn names and stripe changes.';
     const tip = tipRuns.length ? `Tip: check your work against the written row in the instructions, e.g. Row ${ex}: "${shortBody}". Counting from the right of the chart, you will see BS, then ` + tipRuns.map(r => `${r.n} ${r.t === 'd' ? 'X' : 'plain'} square${r.n > 1 ? 's' : ''}`).join(', then ') + '.' : '';
+    if (SH) para(`Every shelf has its own section with its own chart and written rows. This page uses Shelf 1 as the example. The charts are drawn on their side, the way you crochet each panel: stitch 1 at the right edge is the shelf bottom, and row 1 is the left end of the shelf.`);
     [`Start at the bottom. Row 0 is the foundation chain (ch ${n} in ${nm(Y[0])}); it is not drawn on the chart. Row 1 is the first charted row.`,
       `Read every row from RIGHT to LEFT, the same direction you crochet. Stitch 1 is at the right edge and stitch ${n} is at the left edge; stitch numbers run across the top and bottom.`,
       `Row numbers are printed on both sides, next to color swatches and labels for every yarn used in that row (for example, A1 + C2 + D). The first color is the row yarn; additional colors are carried strands. ${colorTxt}`,
@@ -150,7 +169,7 @@
         ink(TEAL); font('bold', 8.5); const lab = r.t === 'B' ? 'BS' : desc(r) + (cut ? ' ...' : r.t === 'd' ? ' (X)' : ' (plain)'); text(lab, (xa + xb) / 2, yb - 11, { align: 'center' }); });
       y = yy - 62; }
     para(`Written: Row ${ex} (${nm(exY)}): ${shortBody} The X squares are the dc stitches; the plain squares are the sc stitches.`, 54, 10.5, false);
-    y -= 6; sec('Chart key'); Y.forEach(e => swatch(e.hex, yarnLine(e)));
+    y -= 6; sec('Chart key'); if (SH) para("Each shelf's colors are listed at the start of its section.", 64, 10.5, false); else Y.forEach(e => swatch(e.hex, yarnLine(e)));
     if (EX.Y) Wr().strandList(EX.extras).forEach(e => { if (EX.Y.some(row => row.includes(e.k))) swatch(e.hex, `Color ${e.label} (carried strand): squares shaded this color are worked with ${e.label}. The written rows show them as [${e.label}: …].`); });
     if (multiCarry.size) para('A blue 2 at the row edge means both C and D are carried on that row. This is a preference notice, not a stitch error.');
     swatch(Y[0].hex, 'X = dc in front 2 rows down', 'X'); swatch(Y[0].hex, 'BS = border stitch', 'BS');
@@ -163,20 +182,23 @@
       .forEach(([a, b]) => { ensure(14); font('bold', 10.5 * K); ink(DARK); text(a, 64, y); font('normal', 10.5 * K); text(b, 110, y); y -= 14 * K; }); footer(); });
 
     // ---------- 4. Written instructions ----------
+    function writtenPages(pre) {
     const dirs = Wr().directions(X, plan, EX).split('\n').filter(l => /^Row \d+ \(/.test(l)).map(l => { const m = l.match(/^Row (\d+) \(([^)]*)\):\s*(.*)$/), r = +m[1];
       const e = yarnFor(Y, r, rowYarn), chg = /change to new color/.test(m[2]), cr = (m[2].match(/carry ([A-Z]\d*(?: and [A-Z]\d*)*)/) || [])[1];
       return { r, e, lab: `Row ${r} (${nm(e)}):`, body: (chg ? `Change to ${nm(e)}. ` : '') + (cr ? `Carry ${cr}. ` : '') + m[3] }; });
     const labW = Math.min(230, Math.max(...dirs.map(d => width(d.lab, 'bold', 10))) + 16), bx = 68 + labW;
-    newPage(); curHead = 'Written Instructions'; header(curHead); y = PH - 108;
+    newPage(); curHead = pre + 'Written Instructions'; header(curHead); y = PH - 108;
     for (const d of dirs) { const ls = wrap(d.body, 'normal', 10, PW - 54 - bx), need = ls.length * 13 + 5;
       if (y - need < 56) { footer(); newPage(); header(curHead + ' (continued)'); y = PH - 108; }
       fill(d.e.hex); stroke(DARK); doc.setLineWidth(.5); rect(54, y - 2, 9, 9, true, true); ink(DARK); font('bold', 10); text(d.lab, 68, y);
       font('normal', 10); ls.forEach(l => { text(l, bx, y); y -= 13; }); y -= 5; }
     footer();
+    }
 
     // ---------- 5. Chart pages ----------
+    function chartPages(pre) {
     ranges.forEach(([r0, r1], pi) => {
-      newPage('l'); header(`Chart - Rows ${r0} to ${r1}` + (pi ? ' (continued)' : ''));
+      newPage('l'); header(pre + `Chart - Rows ${r0} to ${r1}` + (pi ? ' (continued)' : ''));
       const gw = n * cs, x0 = (LW - gw) / 2, ybot = gridTop - (r1 - r0 + 1) * cs, fs = Math.max(3.2, Math.min(7.5, cs * 0.62));
       const sw = Math.min(6, cs * .55), gap = 2;
       const bundleWidth = colors => colors.reduce((sum, e, i) => sum + sw + gap + width(e.label, 'bold', fs) + (i ? width('+', 'bold', fs) + 4 : 0), 0);
@@ -222,10 +244,14 @@
       if (pi < ranges.length - 1) { ink(TEAL); font('bold', 9); text('Continued on next page >>', LW - 54, LH - 96, { align: 'right' }); }
       footer();
     });
+    }
+    if (SH) SH.forEach((d, i) => { use(d); paginate(); shelfPage(d, i); writtenPages(`Shelf ${i + 1} - `); chartPages(`Shelf ${i + 1} - `); });
+    else { writtenPages(''); chartPages(''); }
 
     // ---------- 5b. Finishing (project type chosen when publishing) ----------
-    const proj = o.project || 'chart';
-    if (proj !== 'chart') {
+    const proj = SH ? 'bookshelf' : o.project || 'chart';
+    if (proj === 'bookshelf') shelfFinishing();
+    else if (proj !== 'chart') {
       const Wst = n, R = H + 1, bY = o.border === 'B' ? Y.find(e => e.yarn === 'B') : o.border === 'C' ? null : Y[0];
       const bName = bY ? nm(bY) : 'your border color (a contrast or coordinating yarn)';
       const pn = proj === 'pillow' ? 'Pillow' : proj === 'wall' ? 'Wall Hanging' : 'Blanket';
@@ -257,6 +283,67 @@
         para('Or tabs: work 4-6 evenly spaced tabs (a few sc wide and about 3" long) along the top edge, fold each to the back and sew in place, then slide a rod through.', 64, 10.5, true);
         para(`Finished hanging (without rod): about ${fmtIn(withB.w)}" x ${fmtIn(withB.h)}".`, 54, 10.5, false); }
       footer(); }
+
+    // ---------- Bookshelf parts (bookshelf mode only) ----------
+    function shelfPanel() { const W = n, R = H + 1, len = half(R * 4 / GAUGE), tall = half(W * 4 / GAUGE);
+      return { W, R, len, tall, bLen: half(R * 4 / GAUGE + 2), bTall: half(W * 4 / GAUGE + 2) }; }
+    function shelfName() { const v = clean(o.shelfName || '').trim(); return 'the shelf color' + (v ? ` (${v})` : ''); }
+    function shelfIntro() {
+      [`The bookshelf has ${SH.length} shelf panel${SH.length > 1 ? 's' : ''}. Each shelf is its own panel, ${n} sts x ${H} rows, and every panel is the same size.`,
+        'Each panel is crocheted on its side. The rows run along the shelf: row 1 is the left end of the shelf, and stitch 1 of every row is at the shelf bottom. Each book is a band of rows, worked in its genre color on the B rows.',
+        'When a panel is done, turn it a quarter turn clockwise so the books stand up.',
+        SH.length > 1 ? 'Crochet all the panels, give each one an envelope border in the shelf color, then join them top to bottom (see Finishing). The borders make the frame and the boards between the shelves.' : 'When the panel is done, give it an envelope border in the shelf color (see Finishing). The border makes the frame of the shelf.']
+        .forEach(t => para(t));
+    }
+    function shelfColors() {
+      const seen = new Map();
+      SH.forEach(d => (d.books || []).forEach(b => { const k = (b.kind === 'knick' ? 'k:' + b.name : 'g:' + (b.genre || '')) + '|' + b.hex;
+        if (!seen.has(k)) seen.set(k, { hex: b.hex, label: b.kind === 'knick' ? `Knick-knack "${b.name}" (Color B on its rows)` : `${b.genre || 'Book'} books (Color B on the rows of those books)` }); }));
+      swatch(o.background || Y[0].hex, 'Background (Color A): every odd row of every shelf, plus the row 0 chain');
+      seen.forEach(v => swatch(v.hex, v.label));
+      if (o.shelfColor) swatch(o.shelfColor, `Shelf color: the envelope borders and joining`);
+    }
+    function shelfSize() { const p = shelfPanel();
+      para(`Use any yarn and a hook that suits it; size depends on your yarn and hook. Each shelf panel is ${p.W} sts (including the BS at each end) x ${H} rows, plus the foundation chain.`, 64, 10.5, false);
+      para(`Estimated size with worsted weight (#4) yarn and a size H (5.0 mm) hook, at about ${GAUGE} sts and ${GAUGE} rows = 4": each panel is about ${fmtIn(p.len)}" long x ${fmtIn(p.tall)}" tall, standing up. With its envelope border, about ${fmtIn(p.bLen)}" x ${fmtIn(p.bTall)}". The whole bookshelf is about ${fmtIn(p.bLen)}" wide x ${fmtIn(half(SH.length * (p.tall + 2)))}" tall (see Finishing). Size varies with your tension, yarn and hook.`, 64, 10.5, false);
+    }
+    /* one page at the start of each shelf's section: its picture standing up, its books and its colors */
+    function shelfPage(d, i) {
+      newPage(); curHead = `Shelf ${i + 1}`; header(curHead); y = PH - 110;
+      para(`Shelf ${i + 1} is one panel, ${n} sts x ${H} rows plus the foundation chain. Crochet it on its side with the written rows and chart that follow, then turn it a quarter turn clockwise so the books stand up.`, 54, 10.5, false);
+      if (d.picture) { const mw = PW - 108, ar = d.pictureW / d.pictureH; let iw = mw, ih = iw / ar; if (ih > 170) { ih = 170; iw = ih * ar; }
+        try { doc.addImage(d.picture, 'PNG', PW / 2 - iw / 2, T(y - 4), iw, ih); y -= ih + 16; }
+        catch (e) { if (root.console) root.console.warn('Shelf picture left out of the PDF.', e); } }
+      y -= 4; sec('On this shelf, left to right');
+      (d.books || []).forEach(b => { const rows = b.from === b.to ? `row ${b.from}` : `rows ${b.from}-${b.to}`;
+        swatch(b.hex, b.kind === 'knick' ? `${b.label}: ${rows} (${b.width} rows wide), ${b.height} sts tall` : `${b.label} - ${b.genre || 'Book'}: ${rows} (${b.width} rows wide), ${b.height} sts tall`); });
+      y -= 4; sec(`Colors for Shelf ${i + 1}`); Y.forEach(e => swatch(e.hex, yarnLine(e)));
+      footer();
+    }
+    function shelfFinishing() { const p = shelfPanel(), N = SH.length, bName = shelfName();
+      newPage(); curHead = 'Finishing: Bookshelf'; header(curHead); y = PH - 110;
+      para(`Every shelf panel is the same size. Counts below come from the charts: W = ${p.W} stitches across each row (including the BS at each end) and R = ${p.R} rows (including the row 0 chain). Standing up, the rows run along the shelf, so the row ends (and the yarn tails) are along the top and bottom edges of each shelf. Sizes are estimated for worsted (#4) yarn and an H (5.0 mm) hook at about ${GAUGE} sts and ${GAUGE} rows = 4".`, 54, 10.5, false);
+      y -= 4; sec('Envelope border on each shelf');
+      para(`Give each panel its own envelope border, in ${bName}. It hides the yarn tails along the top and bottom of the shelf inside two flaps.`, 54, 10.5, false);
+      [`Tails: at each row end, knot each pair of tails together and trim to about 1".`,
+        `Base round: with RS facing, loosely surface slip stitch around the panel just inside the edge, beside the BS along the top and bottom of the shelf: about ${p.R} sl st along the top edge and ${p.R} along the bottom edge (1 per row end), and about ${p.W} sl st across each end of the shelf, about ${2 * p.W + 2 * p.R} sl st in all. Join and fasten off.`,
+        'Back flap (WS facing): Rnd 1: hdc in the back loop of each sl st, ch 2 at each corner; join. Rnd 2: hdc in each st, (hdc, ch 2, hdc) in each corner ch-2 space (8 sts added); join and fasten off.',
+        'Front flap (RS facing): work the same 2 rounds into the other loop of the same sl sts.',
+        'Close: hold the two flaps together with the knotted tails tucked between them, and sc through both flaps all the way around, working 3 sc in each corner. Join and fasten off.']
+        .forEach((t, k) => para(`${k + 1}. ${t}`, 64, 10.5, false));
+      para(`The border adds about 1" on each side. Each bordered shelf is about ${fmtIn(p.bLen)}" long x ${fmtIn(p.bTall)}" tall.`, 54, 10.5, false);
+      if (N > 1) {
+        y -= 4; sec('Joining the shelves');
+        [`Lay the bordered panels out standing up, Shelf 1 at the top and Shelf ${N} at the bottom.`,
+          `Hold Shelf 1 and Shelf 2 wrong sides together, with the bottom edge of Shelf 1 along the top edge of Shelf 2. With ${bName}, sc through both borders all along that edge, matching the stitches. Fasten off.`,
+          N > 2 ? `Join each next shelf to the bottom of the one above it the same way, down to Shelf ${N}. Weave in the ends.` : 'Weave in the ends.']
+          .forEach((t, k) => para(`${k + 1}. ${t}`, 64, 10.5, false));
+        para('Where two borders meet they make the board between those shelves, about 2" deep. The outside border is about 1".', 54, 10.5, false);
+      }
+      y -= 4; sec('Finished size');
+      para(`${N > 1 ? `The whole bookshelf (${N} shelves)` : 'The finished shelf'} is about ${fmtIn(p.bLen)}" wide x ${fmtIn(half(N * (p.tall + 2)))}" tall.`, 54, 10.5, false);
+      footer();
+    }
 
     // ---------- 6. Terms ----------
     newPage(); header('Copyright & Terms of Use'); y = PH - 120;
