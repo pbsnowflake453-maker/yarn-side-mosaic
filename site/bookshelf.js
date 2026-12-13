@@ -300,7 +300,14 @@
     const box = (k, color, w) => { const p = L.books[k], b = st.shelves[i].books[k], low = H - base - (S.isKnick(b) ? b.lift || 0 : 0), hi = Math.max(0, low - b.height);
       g.lineWidth = w * dpr; g.strokeStyle = color; g.strokeRect(p.x0 * sx + g.lineWidth / 2, hi * sy + g.lineWidth / 2, b.width * sx - g.lineWidth, (low - hi) * sy - g.lineWidth); };
     problemBooks.forEach(k => box(k, '#e0001b', 2));
-    if (st.sel && st.sel.s === i && L.books[st.sel.b]) { box(st.sel.b, '#ffffff', 3); box(st.sel.b, '#125765', 1.5); }
+    /* the selected book: a thin outline just OUTSIDE it, so none of the book is covered (her ask, Dec 13: on a small
+       phone the old outline inside the book hid too much of it) */
+    if (st.sel && st.sel.s === i && L.books[st.sel.b]) {
+      const p = L.books[st.sel.b], bk = st.shelves[i].books[st.sel.b], low = H - base - (S.isKnick(bk) ? bk.lift || 0 : 0), hi = Math.max(0, low - bk.height);
+      const lw = Math.max(1, Math.min(2, cell * 0.8)) * dpr, x0 = p.x0 * sx, x1 = p.x1 * sx, y0 = hi * sy, y1 = low * sy;
+      const light = (h => 0.299 * parseInt(h.slice(1, 3), 16) + 0.587 * parseInt(h.slice(3, 5), 16) + 0.114 * parseInt(h.slice(5, 7), 16))(st.background) > 150;
+      g.lineWidth = lw; g.strokeStyle = light ? '#125765' : '#ffffff';   // teal on a light background, white on a dark one g.strokeRect(x0 - lw / 2, y0 - lw / 2, x1 - x0 + lw, y1 - y0 + lw);
+    }
     cv._layout = L;
   }
   function bookAt(cv, i, clientX) {
@@ -411,7 +418,9 @@
       card.append(el('div', 'small shelfInfo', `Shelf ${i + 1} · ${nb} book${nb === 1 ? '' : 's'}${nk ? ` · ${nk} knick-knack${nk === 1 ? '' : 's'}` : ''} · ${Math.max(0, free(i))} row${free(i) === 1 ? '' : 's'} free`));
       const pic = el('div', 'shelfPic'), cv = el('canvas'); cv.setAttribute('aria-label', `Picture of shelf ${i + 1}`);
       drawShelf(cv, i, cell, [...new Set(probs.filter(p => p.book != null).map(p => p.book))]);
-      cv.onclick = e => { const k = bookAt(cv, i, e.clientX); if (k < 0) return; st.sel = { s: i, b: k }; st.pick = null; st.msg = ''; render(); };
+      // tap a book to select it; tap it again (or empty space) to deselect and see the shelf with no outline
+      cv.onclick = e => { const k = bookAt(cv, i, e.clientX), on = st.sel && st.sel.s === i && st.sel.b === k;
+        if (k < 0 || on) { if (!st.sel) return; st.sel = null; } else { st.sel = { s: i, b: k }; st.pick = null; } st.msg = ''; render(); };
       pic.append(cv); card.append(pic);
       if (!n) card.append(el('p', 'small', 'No books yet. Tap Add book.'));
       probs.forEach(p => card.append(el('p', 'small warn', p.msg)));

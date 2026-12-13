@@ -300,4 +300,16 @@ test('a book too short for any detail is refused with the reason', () => {
   const P = withBooks(); P.byId('bkHeight').value = '6'; P.byId('bkHeight').onchange();
   P.tap(e => e.id === 'bkDetailAdd'); assert.match(P.note(), /Details need a book 8 stitches tall or more/); assert.equal(P.st().shelves[0].books[4].detail, undefined);
 });
+
+test('tapping the selected book again, or empty space, deselects it', () => {
+  const P = withBooks(), cv = (function f(e) { if (e.tagName === 'CANVAS') return e; for (const c of e.children || []) { const r = f(c); if (r) return r; } })(P.ids.get('shelves').children[0]);
+  const L = cv._layout, at = r => ({ clientX: (r + 0.5) / L.rows * cv.getBoundingClientRect().width });
+  cv.onclick(at(L.books[1].x0)); assert.deepEqual(P.st().sel, { s: 0, b: 1 });
+  const cv2 = (function f(e) { if (e.tagName === 'CANVAS') return e; for (const c of e.children || []) { const r = f(c); if (r) return r; } })(P.ids.get('shelves').children[0]);
+  cv2.onclick(at(L.books[1].x0)); assert.equal(P.st().sel, null, 'second tap deselects'); assert.equal(P.byId('bookBox'), null);
+  const cv3 = (function f(e) { if (e.tagName === 'CANVAS') return e; for (const c of e.children || []) { const r = f(c); if (r) return r; } })(P.ids.get('shelves').children[0]);
+  cv3.onclick(at(L.books[2].x0)); assert.deepEqual(P.st().sel, { s: 0, b: 2 });
+  const cv4 = (function f(e) { if (e.tagName === 'CANVAS') return e; for (const c of e.children || []) { const r = f(c); if (r) return r; } })(P.ids.get('shelves').children[0]);
+  cv4.onclick(at(L.rows - 2)); assert.equal(P.st().sel, null, 'tapping empty space deselects');
+});
 console.log(`\n${checks} bookshelf tab checks passed`);
