@@ -8,7 +8,8 @@
 - Store links: **Ravelry only** — https://www.ravelry.com/designers/the-yarn-side (terms page + site footer). **Etsy link is pending**: do not add placeholders; leave it out until Samantha gives the URL.
 
 ## Site layout
-- Opens on a **home page** (⌂) with short instructions and a card per section. Tabs: Bookshelf, Start, Design, Combine (her ask, Dec 13).
+- Site name: **The Yarn Side Mosaic Maker**. Opens on a **home page** (⌂) built around what she can make (a mosaic project, a reading bookshelf), then a short "How it works" list of the tabs. Tabs: Bookshelf, Picture (was Start; the view id is still `start`), Design, Combine (her asks, Dec 13). There's no blank-canvas drawing yet; don't say Design starts from nothing.
+- Design: the main row is A, B, Undo, Fix, zoom; Cycle, Keep, leans (symbol buttons, she likes the symbols) and fix options sit in a "More tools" fold. The Selected row tools show only once a row is tapped. A design opened from a saved piece (`st.d.pieceId`) asks on save: update that piece (`MosaicCombine.update`, keeps id and name) or save a new copy.
 - **Colors C and D are put away for now** (her ask, Dec 13): `site/features.js` has `carry: false`. The UI offers only A and B; elements marked `carryOnly` never show, `cdDesign` ones show in Design only for an older piece that already uses C or D. The engine still supports C/D. The site as it was is saved on branch `saved/colors-c-d`. Don't bring C/D back until she asks.
 
 ## Mosaic rules (engine.js)

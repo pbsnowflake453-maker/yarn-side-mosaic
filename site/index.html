@@ -1,17 +1,24 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pixel → Overlay Mosaic Chart</title><link rel="stylesheet" href="style.css"></head><body>
-<header><h1>The Yarn Side · Overlay mosaic designer</h1><p>Everything runs in your browser. Worked flat, bottom up, every row right to left.</p></header>
-<nav class="views" aria-label="Sections"><button data-view="home" class="homeBtn" title="Home" aria-label="Home">⌂</button><button data-view="bookshelf">Bookshelf</button><button data-view="start">Start</button><button data-view="design">Design</button><button data-view="combine">Combine</button></nav>
+<title>The Yarn Side Mosaic Maker</title><link rel="stylesheet" href="style.css"></head><body>
+<header><h1>The Yarn Side Mosaic Maker</h1></header>
+<nav class="views" aria-label="Sections"><button data-view="home" class="homeBtn" title="Home" aria-label="Home">⌂</button><button data-view="bookshelf">Bookshelf</button><button data-view="start">Picture</button><button data-view="design">Design</button><button data-view="combine">Combine</button></nav>
 <main>
 <div id="homeView">
 <section class="home"><h2>Welcome!</h2>
- <p>Make overlay mosaic crochet patterns from pixel art, or build a bookshelf of the books you read. Pick where to start:</p>
+ <p>Turn pixel art into overlay mosaic crochet patterns. Here's what you can make:</p>
  <div class="homeCards">
-  <div class="homeCard"><h3>Bookshelf</h3><p class="small">Add a book for each one you read, colored by genre. Each shelf is crocheted on its side. Make one PDF with every shelf, the borders and joining.</p><button type="button" data-go="bookshelf">Build a bookshelf</button></div>
-  <div class="homeCard"><h3>Start from a picture</h3><p class="small">Upload pixel art and give each color a letter: A for the background, B for the contrast. Then tap Start designing.</p><button type="button" data-go="start">Upload a picture</button></div>
-  <div class="homeCard"><h3>Design</h3><p class="small">Paint squares and see the chart, written rows and fabric as you go. Red squares can't be crocheted as drawn; tap Fix to change the fewest. Then make a pattern PDF.</p><button type="button" class="sec" data-go="design">Go to Design</button></div>
-  <div class="homeCard"><h3>Combine</h3><p class="small">Put saved pieces on a board, move and overlap them, then open the board in Design.</p><button type="button" class="sec" data-go="combine">Open Combine</button></div>
+  <div class="homeCard"><h3>A mosaic project</h3><p class="small">Any pixel art can become a blanket, a pillow or a wall hanging, or just the chart. You get a PDF with the chart, the written rows and the finishing steps.</p><button type="button" data-go="start">Start from a picture</button></div>
+  <div class="homeCard"><h3>A reading bookshelf</h3><p class="small">A panel of shelves with a book for each one you read, colored by genre. Each shelf is crocheted on its side, and the shelves are joined with borders. One PDF covers the whole bookshelf.</p><button type="button" data-go="bookshelf">Build a bookshelf</button></div>
  </div>
+ <p class="small"><b>Your pixel art works both ways.</b> Make it its own project, or turn it sideways and set it on a shelf as a knick-knack.</p>
+ <h3>How it works</h3>
+ <ol class="small homeSteps">
+  <li><b>Picture:</b> upload pixel art and give each color a letter, A for the background and B for the contrast.</li>
+  <li><b>Design:</b> opens with your picture, a saved piece or a shelf. Check the chart and touch it up: red squares can't be crocheted as drawn, and Fix changes as few squares as it can. Then make a pattern PDF, or save it as a piece.</li>
+  <li><b>Combine:</b> put saved pieces side by side on a board, then open the board in Design.</li>
+  <li><b>Bookshelf:</b> add books and knick-knacks to each shelf, then make the bookshelf PDF.</li>
+ </ol>
+ <p class="small"><b>To make a knick-knack:</b> open a piece in Design, tap Turn sideways (under Rows &amp; columns), fix any red squares, then tap Save design as piece. It shows up under Add knick-knack on every shelf.</p>
  <p class="small" id="homeNote"></p>
  <h3>Good to know</h3>
  <ul class="small homeTips"><li>Your pieces and bookshelf are saved on this device only, in this browser.</li><li>Nothing in your chart changes unless you tap a button that says so, like Fix.</li><li>Patterns are worked flat, bottom up, with every row right to left.</li><li>Tap ⌂ at the top to come back here.</li></ul>
@@ -33,11 +40,12 @@
   <p class="small" id="leftNote"></p>
   <div class="row"><button class="sec" id="restA" hidden>Make the rest A</button><button class="sec" id="showLetters">Show letters</button></div>
   <div class="row letters" id="letters"></div>
-  <div class="row"><span class="small">Fill in for me:</span><button class="sec" id="autoBtn">Auto A/B</button><button class="sec carryOnly" id="auto4Btn">Auto A/B/C/D</button><button class="sec" id="thrBtn">By brightness</button><button class="sec" id="mergeAuto">Merge look-alikes</button><button class="sec" id="mergePick">Merge two colors</button><button class="sec" id="impUndo" disabled>Undo</button></div>
+  <div class="row"><span class="small lab2">Fill in letters</span><button class="sec" id="autoBtn">Auto A/B</button><button class="sec carryOnly" id="auto4Btn">Auto A/B/C/D</button><button class="sec" id="thrBtn">By brightness</button></div>
+  <div class="row"><span class="small lab2">Fewer colors</span><button class="sec" id="mergeAuto">Merge look-alikes</button><button class="sec" id="mergePick">Merge two colors</button><button class="sec" id="impUndo" disabled>Undo</button></div>
   <p class="small note" id="palNote"></p>
   <div class="out"><canvas id="monoCv"></canvas></div>
   <div class="row"><span class="small">Size:</span><button class="sec on" data-s="1">1×</button><button class="sec" data-s="2">2×</button><button class="sec" data-s="3">3×</button><span class="small">each square becomes 1, 2×2 or 3×3 squares</span></div>
-  <div class="row"><button id="startDesign">Start designing</button><button class="sec" id="savePic">Save as piece</button></div>
+  <div class="row"><button id="startDesign">Start designing</button><button class="sec" id="savePic">Save picture as piece</button></div>
  </div>
 </section>
 </div>
@@ -45,11 +53,15 @@
 <section>
  <div class="designHeader"><div class="dHead"><h2>Design</h2><span class="small" id="dSize"></span></div><figure class="designReference" id="designReference" hidden><img id="designReferenceImg" alt="Original image for reference"><figcaption class="small" id="designReferenceLabel">Original image</figcaption></figure></div>
  <div class="tools">
-  <div class="row"><span class="small lab">Paint</span><button class="sec lt on" data-tool="B"><i class="dot"></i>B</button><button class="sec lt" data-tool="A"><i class="dot"></i>A</button><button class="sec lt cdDesign" data-tool="C"><i class="dot"></i>C</button><button class="sec lt cdDesign" data-tool="D"><i class="dot"></i>D</button><button class="sec" data-tool="cycle" title="Tap to switch a square between A and B">Cycle</button><button class="sec" data-tool="keep">Keep</button><button class="sec" data-tool="unkeep">Un-keep</button></div>
+  <div class="row"><span class="small lab">Paint</span><button class="sec lt on" data-tool="B"><i class="dot"></i>B</button><button class="sec lt" data-tool="A"><i class="dot"></i>A</button><button class="sec lt cdDesign" data-tool="C"><i class="dot"></i>C</button><button class="sec lt cdDesign" data-tool="D"><i class="dot"></i>D</button><button class="sec" id="dUndo" disabled>Undo</button><button id="dFix" disabled>Fix</button><span class="zoom"><button class="sec" id="dOut" title="Smaller">&minus;</button><button class="sec" id="dIn" title="Bigger">+</button></span></div>
+  <details class="moreTools" id="moreTools"><summary>More tools</summary>
+  <div class="row"><span class="small lab">Paint</span><button class="sec" data-tool="cycle" title="Tap to switch a square between A and B">Cycle</button><button class="sec" data-tool="keep">Keep</button><button class="sec" data-tool="unkeep">Un-keep</button></div>
   <div class="row"><span class="small lab">Lean</span><button class="sec gsym" data-tool="g1" title="2 dc in next st then sk 1">\|</button><button class="sec gsym" data-tool="g2" title="sk 1 then 2 dc in next st">|/</button><button class="sec gsym" data-tool="g3" title="sk 1 then 3 dc in next st then sk 1">\|/</button><button class="sec" data-tool="g0">No lean</button><label class="small chk"><input type="checkbox" id="showX"> Show X's</label></div>
-  <div class="row"><button class="sec" id="dUndo" disabled>Undo</button><button id="dFix" disabled>Fix</button><button class="sec" id="dSuggestLeans">Suggest leans</button><button class="sec" id="dOpts">More fix options</button><span class="zoom"><button class="sec" id="dOut" title="Smaller">&minus;</button><button class="sec" id="dIn" title="Bigger">+</button></span></div>
+  <div class="row"><span class="small lab"></span><button class="sec" id="dSuggestLeans">Suggest leans</button></div>
+  <div class="row"><span class="small lab">Fix</span><button class="sec" id="dOpts">More fix options</button></div>
   <div class="row sugBox" id="sugBox" hidden><span class="small lab">Leans</span><span class="small" id="sugNote"></span><button class="sec" id="sugAll">Add all</button><button class="sec" id="sugHide">Hide</button></div>
   <div class="row fixSet cdDesign"><span class="small lab">Fix may</span><label class="small chk"><input type="checkbox" id="fixNear" checked> use a C / D color a square touches</label><label class="small chk"><input type="checkbox" id="fixCarry"> carry a strand to keep the picture as drawn</label></div>
+  </details>
  </div>
  <p class="small dnote" id="dNote"></p>
  <div class="out" id="dWrap"><canvas id="dCv"></canvas></div>
@@ -64,6 +76,7 @@
   <div class="row"><label class="small hexLab">A <input type="color" id="colA"></label><label class="small hexLab">B <input type="color" id="colB"></label><label class="small hexLab cdDesign">C <input type="color" id="colC"></label><label class="small hexLab cdDesign">D <input type="color" id="colD"></label></div>
   <p class="small">To change a color partway up, or work a row in the other yarn, tap that row on the Chart tab below (<b>Selected row</b>).</p></details>
  <div class="row"><button class="sec" id="saveDesign">Save design as piece</button><button id="mkPdf">Make pattern PDF</button></div>
+ <div class="row" id="saveChoice" hidden><span class="small" id="saveChoiceText"></span><button class="sec" id="saveUpdate">Update</button><button class="sec" id="saveCopy">Save a new copy</button><button class="sec" id="saveCancel">Cancel</button></div>
 </section>
 <section>
  <nav class="tabs" aria-label="Outputs"><button data-tab="chart">Chart</button><button data-tab="written">Written rows</button><button data-tab="preview">Design preview</button><button data-tab="fabric">Fabric</button></nav>
@@ -71,12 +84,14 @@
  <p class="small carryAdvice" id="carryLegend" hidden><b>2 at the row edge</b> = both C and D carried (preference only). Red cell outlines = stitch errors.</p>
  <div id="chartTab"><div class="row"><button class="sec" id="dlChart">Download chart PNG</button></div>
   <div class="bankBox rowPanel"><div class="small"><b>Selected row</b> · <span id="selRowInfo">Tap a row on the chart (the color strip at its left is easiest).</span></div>
+   <div id="rowTools" hidden>
    <div class="row"><span class="small lab">Yarn</span><button class="sec rowNeed" id="yarnA">Work in A</button><button class="sec rowNeed" id="yarnB">Work in B</button><button class="sec rowNeed" id="yarnFlip">Flip A/B from here up</button></div>
    <div class="row"><span class="small lab">Color</span><span class="small">From this row up, change</span><button class="sec on" data-stripe="row">its yarn (A/B)</button><button class="sec cdDesign" data-stripe="C">C</button><button class="sec cdDesign" data-stripe="D">D</button><span class="small">to:</span></div>
    <div class="row" id="bank"></div>
    <div class="row"><span class="small lab"></span><input type="color" id="picker" class="vh"><input type="text" id="hex" placeholder="#hex" maxlength="7" size="8"><button class="sec" id="addHex">Add color</button></div>
    <div class="row"><span class="small lab">Swap</span><span class="small">on this row, every</span><button class="sec on" data-from="A">A</button><button class="sec" data-from="B">B</button><button class="sec cdDesign" data-from="C">C</button><button class="sec cdDesign" data-from="D">D</button>
      <span class="small">becomes</span><button class="sec rowNeed" data-swap="A">A</button><button class="sec rowNeed" data-swap="B">B</button><button class="sec rowNeed cdDesign" data-swap="C">C</button><button class="sec rowNeed cdDesign" data-swap="D">D</button></div>
+   </div>
    <p class="small note" id="colorNote"></p>
    <div class="row rowAll"><span class="small lab">Whole chart</span><button class="sec" id="yarnReset">Reset yarns to odd/even</button><button class="sec" id="resetStripes">Remove stripes</button></div></div>
   <div class="out"><canvas id="chartCv"></canvas></div></div>
@@ -87,12 +102,12 @@
 </div>
 <div id="combineView" hidden>
 <section><h2>Combine charts</h2>
- <p class="small">Save pieces with <b>Save as piece</b> (in Start, your picture) or <b>Save design as piece</b> (in Design). Put them on the board, drag them into place, overlap, crop and mirror them. Then open the board in Design and keep going there.</p>
+ <p class="small">Save pieces with <b>Save picture as piece</b> (in Picture) or <b>Save design as piece</b> (in Design). Put them on the board, drag them into place, overlap, crop and mirror them. Then open the board in Design and keep going there.</p>
  <h3>My pieces</h3><div class="lib" id="lib"></div><p class="small" id="libNote"></p>
  <h3>Board</h3>
  <div class="row"><label class="small">Width <input type="number" id="bw" min="4" max="400" value="40"></label><label class="small">Rows <input type="number" id="bh" min="4" max="400" value="30"></label>
   <button class="sec" id="bFit">Fit to pieces</button><button class="sec" id="bClear">Clear board</button><span class="zoom"><button class="sec" id="bOut" title="Smaller">&minus;</button><button class="sec" id="bIn" title="Bigger">+</button></span></div>
- <label class="small chk"><input type="checkbox" id="keepRows" checked> Keep design pieces on their row pattern (they move up and down 2 rows at a time, so they stay crochetable as they are)</label>
+ <label class="small chk"><input type="checkbox" id="keepRows" checked> Keep design pieces on their rows (they move 2 rows at a time, so they stay crochetable)</label>
  <div class="boardWrap"><canvas id="boardCv"></canvas></div>
  <div class="selBox" id="selBox" hidden>
   <div class="small"><b id="selName"></b> <span id="selInfo"></span></div>
@@ -108,7 +123,16 @@
 </div>
 <div id="bookshelfView" hidden>
 <section><h2>Bookshelf builder</h2>
- <p class="small">Build a shelf of the books you read. Each shelf is its own panel, crocheted on its side, so every book is a band of rows. The pictures show the shelves standing up: turn each finished panel a quarter turn clockwise. Every shelf is the same length; space the books don't use is background rows after the last book. Tap a book or knick-knack to change, move or remove it. Your bookshelf is saved on this device.</p>
+ <p class="small">Add a book for each one you read. Each shelf is its own panel, crocheted on its side. Your bookshelf is saved on this device.</p>
+ <details class="sizeBox howTo"><summary>How it works</summary><ul class="small">
+  <li><b>Books:</b> each book is a band of rows, genre-color rows between background rows. Books are 5, 7 or 9 rows wide, with 1 background row between books. Pick any height up to the shelf.</li>
+  <li><b>Pictures:</b> they show the shelves standing up. You crochet each panel on its side, then turn it a quarter turn clockwise so the books stand.</li>
+  <li><b>Shelves:</b> every shelf is the same height and length. Space the books don't use becomes background rows after the last book.</li>
+  <li><b>Changes:</b> tap a book or knick-knack to change, move or remove it. Undo takes back the last change. A change that can't be crocheted is refused with the reason.</li>
+  <li><b>Knick-knacks:</b> they come from your saved pieces, in one color. Open a piece in Design, tap Turn sideways (under Rows &amp; columns), fix any red squares, then Save design as piece. Raise or lower one to sit it higher on the shelf.</li>
+  <li><b>Randomize</b> fills the empty space on every shelf with random books. You can undo it in one tap.</li>
+  <li><b>Open in Design</b> shows one shelf's chart. <b>Make bookshelf PDF</b> puts every shelf, the envelope borders and the joining into one pattern.</li>
+ </ul></details>
  <div class="row shelfSet"><span class="small lab">Shelf height</span><button class="sec" id="shShorter" title="Shorter">&minus;</button><input type="number" id="shH" min="2" max="200" inputmode="numeric"><button class="sec" id="shTaller" title="Taller">+</button><span class="small">stitches, every shelf</span></div>
  <div class="row shelfSet"><span class="small lab">Shelf length</span><button class="sec" id="shShorterL" title="Shorter">&minus;</button><input type="number" id="shL" min="3" max="999" step="2" inputmode="numeric"><button class="sec" id="shLonger" title="Longer">+</button><span class="small">rows, every shelf (odd numbers, 2 at a time)</span></div>
  <div class="row shelfSet"><label class="small hexLab">Background <input type="color" id="shBg"></label><button class="sec" id="shUndo" disabled>Undo</button></div>

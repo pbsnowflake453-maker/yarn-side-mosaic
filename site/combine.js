@@ -158,7 +158,7 @@
       : rowsOK(it) ? '<span class="ok">✔ On its row pattern:</span> the stitches stay as they were in the design, except where pieces overlap or touch.'
       : '<span class="warn">Off its row pattern by one row.</span> Move it up or down one row to put it back, or leave it and use Fix in Design afterward.'; }
   function drawLib() { const box = $('lib'); box.innerHTML = '';
-    if (!st.lib.length) { $('libNote').textContent = 'No pieces yet. Use Save as piece in Start, or Save design as piece in Design.'; return; }
+    if (!st.lib.length) { $('libNote').textContent = 'No pieces yet. Use Save picture as piece in Picture, or Save design as piece in Design.'; return; }
     $('libNote').textContent = '';
     st.lib.forEach(p => { const card = document.createElement('div'); card.className = 'piece';
       const cv = document.createElement('canvas'), W = fullW(p), H = fullH(p), k = Math.max(1, Math.floor(84 / Math.max(W, H))); cv.width = W * k; cv.height = H * k;
@@ -168,7 +168,7 @@
       const info = document.createElement('div'); info.className = 'small'; info.textContent = `${W} × ${H} · ${p.kind === 'chart' ? 'design' : 'picture'}`;
       const add = document.createElement('button'); add.textContent = 'Add to board'; add.onclick = () => addItem(p);
       const open = document.createElement('button'); open.className = 'sec'; open.textContent = 'Open in Design';
-      open.onclick = () => root.MosaicApp.openDesign(p.rows, pplan(p), p.groups || [], `Opened “${p.name}”. Nothing has been changed.`, p.yarn, p.reference);
+      open.onclick = () => root.MosaicApp.openDesign(p.rows, pplan(p), p.groups || [], `Opened “${p.name}”. Nothing has been changed.`, p.yarn, p.reference, p.name, p.id);
       const del = document.createElement('button'); del.className = 'sec'; del.textContent = 'Delete';
       del.onclick = () => { if (!confirm(`Delete "${p.name}"? It will also come off the board.`)) return; st.lib = st.lib.filter(q => q !== p);
         st.board.items = st.board.items.filter(it => it.pid !== p.id); st.sel = -1; saveAll(); drawLib(); draw(); };
@@ -239,8 +239,13 @@
     drawLib(); draw();
   }
   function save(p) { if (!p) return; p.id = uid(); p.name = typeof p.name === 'string' && p.name.trim() ? p.name.trim() : `${p.kind === 'chart' ? 'Design' : 'Picture'} ${st.lib.length + 1}`; st.lib.push(p); saveAll(); drawLib();
-    $('libNote').textContent = `Saved "${p.name}" to My pieces. Tap its name to rename it.`; }
+    $('libNote').textContent = `Saved "${p.name}" to My pieces. Tap its name to rename it.`; return p; }
+  /* replace a saved piece's chart, keeping its id and name; board crops reset if the size changed */
+  function update(id, data) { const p = piece(id); if (!p || !data) return false; const oldW = fullW(p), oldH = fullH(p), name = p.name;
+    Object.keys(p).forEach(k => { if (k !== 'id') delete p[k]; }); Object.assign(p, data, { id, name });
+    if (fullW(p) !== oldW || fullH(p) !== oldH) st.board.items.forEach(it => { if (it.pid === id) it.crop = { t: 0, b: 0, l: 0, r: 0 }; });
+    saveAll(); drawLib(); if (st.board.items.some(it => it.pid === id)) try { draw(); } catch (e) {} if ($('libNote')) $('libNote').textContent = `Updated "${name}" in My pieces.`; return p; }
 
-  root.MosaicCombine = { save, compose, init, _st: st };
+  root.MosaicCombine = { save, update, get: piece, compose, init, _st: st };
 
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -91,3 +91,8 @@ body:not(.carry) .carryOnly,body:not(.carry) #designView:not(.usesCD) .cdDesign{
 .homeCard{background:#f6f1ea;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}.homeCard h3{margin:0;font-size:1rem}.homeCard p{margin:0;flex:1}.homeCard button{align-self:flex-start}
 .homeTips{margin:4px 0;padding-left:20px}.homeTips li{margin:3px 0}
 @media (max-width:480px){.views{gap:4px;padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:8px}.views button{flex:1 1 auto;padding:10px 5px;font-size:.88rem}.views button.homeBtn{min-width:40px;padding:6px 8px}}
+
+.homeSteps{margin:4px 0;padding-left:22px}.homeSteps li{margin:4px 0}
+.lab2{font-weight:600;color:#2b2622;min-width:96px}
+.moreTools{margin:4px 0}.moreTools summary{cursor:pointer;font-weight:600;font-size:.88rem;padding:4px 0}
+.howTo ul{margin:6px 0;padding-left:20px}.howTo li{margin:5px 0}

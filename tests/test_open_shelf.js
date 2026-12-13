@@ -65,6 +65,26 @@ test('a piece opened from My pieces still saves with the usual name', a => {
   assert.equal(a.window.MosaicCombine._st.lib[1].name, 'Design 2');
 });
 
+test('a design opened from a saved piece asks: update it or save a new copy', a => {
+  a.B.openInDesign(0); a.click('saveDesign');
+  const MC = a.window.MosaicCombine, p = MC._st.lib[0];
+  a.window.MosaicApp.openDesign(p.rows, p.plan, [], 'Opened', p.yarn, p.reference, p.name, p.id);
+  a.click('saveDesign');
+  assert.equal(MC._st.lib.length, 1, 'nothing saved until you pick'); assert.equal(a.ids.get('saveChoice').hidden, false);
+  assert.match(a.ids.get('saveUpdate').textContent, /Update “Shelf 1”/);
+  a.click('saveCancel'); assert.equal(a.ids.get('saveChoice').hidden, true); assert.equal(MC._st.lib.length, 1);
+  a.st.d.P[0][0] = a.st.d.P[0][0] === 'A' ? 'B' : 'A';
+  a.click('saveDesign'); a.click('saveUpdate');
+  assert.equal(MC._st.lib.length, 1, 'updated in place'); assert.equal(MC._st.lib[0].id, p.id); assert.equal(MC._st.lib[0].name, 'Shelf 1');
+  assert.equal(MC._st.lib[0].rows[MC._st.lib[0].rows.length - 1][0], a.st.d.P[0][0], 'the change was saved');
+  a.click('saveDesign'); a.click('saveCopy');
+  assert.equal(MC._st.lib.length, 2, 'a new copy'); assert.equal(a.st.d.pieceId, MC._st.lib[1].id, 'later saves go to the copy');
+  assert.match(a.ids.get('saveUpdate').textContent, /Shelf 1/);
+  MC._st.lib.splice(1, 1); a.click('saveDesign');
+  assert.equal(MC._st.lib.length, 2, 'piece was deleted, so it just saves a new one');
+  checks += 1;
+});
+
 test('a design you changed in Design is only replaced if you say OK', a => {
   a.window.MosaicApp.openDesign(['AAA', 'BBB', 'AAA'], null, [], 'Test'); a.st.hist.push('edited');
   a.context.confirm = () => false; a.B.openInDesign(0);
