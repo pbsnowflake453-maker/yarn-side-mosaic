@@ -1,6 +1,7 @@
 /* Bookshelf Builder, part 2: the Bookshelf tab. Needs engine.js and shelf.js (MosaicShelf) loaded first.
    Add, move, color and remove books on up to 6 shelves, with a live picture of each shelf standing up.
    Knick-knacks come from My pieces (one color, turned sideways in Design first) and sit between books.
+   Open in Design sends one shelf's sideways chart to the Design tab, exactly as built.
    Every shelf goes through shelf.js. The tab refuses a change that can't be crocheted and says why;
    it never changes a book, a knick-knack or a shelf on its own. The bookshelf is saved in this browser only. */
 (function (root) {
@@ -153,6 +154,29 @@
     change(() => { st.length = v; });
   }
 
+  /* ---------- Open in Design ---------- */
+  /* a small picture of the shelf standing up, kept with the design as its "Starting design" thumbnail */
+  function shelfPicture(res) {
+    try {
+      const H = res.size.stitches, L = res.size.rows, c = 3, cv = document.createElement('canvas'); cv.width = L * c; cv.height = H * c;
+      const g = cv.getContext('2d'); g.fillStyle = st.background; g.fillRect(0, 0, cv.width, cv.height);
+      res.F.forEach((row, r) => { const hx = (res.books.find(b => r + 1 >= b.from && r + 1 <= b.to) || {}).hex;
+        for (let k = 0; k < H; k++) if (row[H - 1 - k]) { g.fillStyle = hx; g.fillRect(r * c, (H - 1 - k) * c, c, c); } });
+      const src = cv.toDataURL('image/png'); return typeof src === 'string' && src.startsWith('data:image/png') ? { src, label: 'Starting design' } : null;
+    } catch (e) { return null; }
+  }
+  /* Shelf i goes into Design exactly as built: the sideways chart (shelf bottom = right edge, row 1 = the shelf's
+     left end). Nothing is changed. A shelf that can't be crocheted isn't opened; the reason is shown instead. */
+  function openInDesign(i) {
+    if (!st.shelves[i].books.length) return refuse(`Shelf ${i + 1} has no books yet. Add a book first.`);
+    const res = S.build(shelfFor(i));
+    if (!res.ok) return refuse(`Shelf ${i + 1} can't be opened in Design yet: ${res.problems[0].msg}`);
+    const app = root.MosaicApp; if (!app || !app.openDesign) return refuse("Design isn't ready yet. Try again in a moment.");
+    const msg = `Opened shelf ${i + 1} from the Bookshelf. Nothing has been changed. It's on its side, like you crochet it: row 1 is the shelf's left end and the right edge is the shelf bottom. Changes you make here don't go back to the Bookshelf.`;
+    const opened = app.openDesign(res.rows, res.plan, [], msg, null, shelfPicture(res), `Shelf ${i + 1}`);
+    if (opened === false) { st.msg = 'Nothing was opened. Your design in Design is still there.'; render(); }
+  }
+
   /* ---------- drawing ---------- */
   function cellSize() {
     const wrap = $('shelves'), avail = Math.max(240, (wrap && wrap.clientWidth) || 360) - 24;   // the shelf card's padding
@@ -279,7 +303,8 @@
       probs.forEach(p => card.append(el('p', 'small warn', p.msg)));
       const row = el('div', 'row'); const add = btn('Add book', '', () => addBook(i)); add.className = 'addBook';
       const addK = btn('Add knick-knack', 'sec addKnick', () => { st.pick = st.pick === i ? null : i; st.msg = ''; render(); });
-      row.append(add, addK);
+      const od = btn('Open in Design', 'sec openDesign', () => openInDesign(i)); od.disabled = !n;
+      row.append(add, addK, od);
       if (st.shelves.length > 1) row.append(btn('Remove shelf', 'sec', () => change(() => { st.shelves.splice(i, 1); st.sel = null; st.pick = null; }, `Shelf ${i + 1} removed. Tap Undo to bring it back.`)));
       card.append(row);
       if (st.pick === i) card.append(pickPanel(i));
@@ -309,6 +334,6 @@
     let t = null; root.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { if (!$('bookshelfView').hidden) render(); }, 150); });
   }
 
-  root.MosaicBookshelf = { show: render, state: st, layout, shelfFor, free, randomize };
+  root.MosaicBookshelf = { show: render, state: st, layout, shelfFor, free, randomize, openInDesign };
   if (typeof document !== 'undefined') init();
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -236,7 +236,7 @@
     window.addEventListener('resize', () => draw());
     drawLib(); draw();
   }
-  function save(p) { if (!p) return; p.id = uid(); p.name = `${p.kind === 'chart' ? 'Design' : 'Picture'} ${st.lib.length + 1}`; st.lib.push(p); saveAll(); drawLib();
+  function save(p) { if (!p) return; p.id = uid(); p.name = typeof p.name === 'string' && p.name.trim() ? p.name.trim() : `${p.kind === 'chart' ? 'Design' : 'Picture'} ${st.lib.length + 1}`; st.lib.push(p); saveAll(); drawLib();
     $('libNote').textContent = `Saved "${p.name}" to My pieces. Tap its name to rename it.`; }
 
   root.MosaicCombine = { save, compose, init, _st: st };
